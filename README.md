@@ -2,9 +2,9 @@
 
 [Türkçe](README-TR.md) · [Project page](https://mihrimatrix.github.io/arr-stack/) · [Service details](SERVICES.md)
 
-A Docker Compose setup for a home media server. You add a movie, show, or album you want. The stack searches for it, downloads it, grabs subtitles, renames the files, and puts them in a library you can watch from any device.
+A home server that sets itself up with Docker Compose. You add a movie, show, or album you want. The stack searches for it, downloads it, grabs subtitles, renames the files, and puts them in a library you can watch from any device.
 
-What sets this repo apart is the setup. These apps usually take an evening of clicking through web UIs to connect to each other. Here a small Python script does that wiring on the first `docker compose up`, so you start with a working system.
+One command installs everything, connects the apps to each other, and tests every connection. After that the stack looks after itself: it restarts apps that stop responding, backs up its settings every night, installs security updates, and sends a notification to your phone when something needs attention.
 
 ## How it works
 
@@ -12,127 +12,157 @@ What sets this repo apart is the setup. These apps usually take an evening of cl
  Seerr ──request──▶ Sonarr / Radarr / Lidarr ──search──▶ Prowlarr ──▶ indexers
                            │                                (FlareSolverr for Cloudflare)
                            ▼
-                      qBittorrent ──download──▶ /downloads
+                      qBittorrent ──download──▶ data/torrents
                            │
-                           ▼
-              /media/movies, /media/tv, /media/music ──▶ Emby ──▶ your TV, phone, browser
+                           ▼  (hardlink: no second copy on disk)
+                      data/media ──▶ Emby ──▶ your TV, phone, browser
                            ▲
                         Bazarr (subtitles)
 ```
 
 1. You ask for something in Seerr, or add it directly in Sonarr (TV), Radarr (movies), or Lidarr (music).
 2. That app asks Prowlarr to search the indexers, then sends the best match to qBittorrent.
-3. When the download finishes, the app moves and renames the file into `media/`, and tells Emby to rescan.
+3. When the download finishes, the app links the file into the library under a clean name and tells Emby to rescan.
 4. Bazarr finds subtitles for new movies and episodes.
-5. Homarr gives you one page with links to everything and a release calendar.
+5. Homepage gives you one page with every app, the state of the system (broken services, last backup, free disk space), and a release calendar.
+
+## Quick start
+
+You need Docker ([Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows or macOS, [Docker Engine](https://docs.docker.com/engine/install/) on Linux), about 7 GB of disk space for the images, and a few GB of free RAM.
+
+```bash
+git clone https://github.com/MihrimatriX/arr-stack.git
+cd arr-stack
+```
+
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Linux or macOS:
+
+```bash
+./install.sh
+```
+
+The installer creates `.env` with a random password, starts the apps, and prints the dashboard address at the end. Sign in anywhere with `admin` and the `STACK_PASSWORD` from `.env`.
+
+On Windows it also adds a startup shortcut for Docker Desktop and, if needed, a firewall rule so other devices at home can connect. Add `-SkipSystem` to leave Windows settings alone.
+
+To change something, edit `.env` and run the installer again. It is safe to run at any time.
 
 ## Services
 
 | Service | What it does | Port |
 |---|---|---|
-| [Homarr](https://homarr.dev/) | Dashboard with every app and a calendar | 7575 |
+| [Homepage](https://gethomepage.dev/) | Dashboard with every app and a calendar | 7575 |
 | [Seerr](https://github.com/seerr-team/seerr) | Request page for movies and shows, signs in with your Emby account | 5055 |
+| [Emby](https://emby.media/) | Media server and player apps (some features need Emby Premiere) | 8096 |
 | [Sonarr](https://sonarr.tv/) | Tracks TV shows and grabs new episodes | 8989 |
 | [Radarr](https://radarr.video/) | Tracks movies | 7878 |
 | [Lidarr](https://lidarr.audio/) | Tracks music artists and albums | 8686 |
 | [Prowlarr](https://prowlarr.com/) | Manages indexers and shares them with the apps above | 9696 |
-| [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) | Gets Prowlarr past Cloudflare checks on some indexers | internal |
 | [Bazarr](https://www.bazarr.media/) | Downloads subtitles | 6767 |
 | [qBittorrent](https://www.qbittorrent.org/) | Torrent client | 8080 |
-| [Emby](https://emby.media/) | Media server and player apps (some features need Emby Premiere) | 8096 |
-| [Watchtower](https://github.com/nicholas-fedor/watchtower) | Updates this stack's containers every night at 04:30 | none |
+| [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) | Gets Prowlarr past Cloudflare checks on some indexers | internal |
+| [Recyclarr](https://recyclarr.dev/) | Keeps good quality profiles in Sonarr and Radarr | internal |
+| watchdog, [backup](https://github.com/offen/docker-volume-backup), [Watchtower](https://github.com/nicholas-fedor/watchtower) | Restart broken apps, nightly backup, security updates | none |
 
-## What gets set up for you
+Off until you switch them on in `.env`:
 
-Two one-shot containers run `setup/bootstrap.py`.
+| Service | What it does | Switch |
+|---|---|---|
+| [Tailscale](https://tailscale.com/) | Reach the server from outside your home, no open ports | `TS_AUTHKEY` |
+| [Gluetun](https://github.com/qdm12/gluetun) | Sends qBittorrent's traffic through your VPN | `VPN_PROVIDER`, `VPN_WIREGUARD_KEY` |
+| [Immich](https://immich.app/) | Photo backup from your phone | `ENABLE_IMMICH=true` |
+| [Vaultwarden](https://github.com/dani-garcia/vaultwarden) | Password manager, needs Tailscale for HTTPS | `ENABLE_VAULTWARDEN=true` |
 
-`arr-seed` runs before the apps start. It writes API keys for the *arr apps, the qBittorrent login, and Bazarr's links to Sonarr and Radarr.
+## Commands
 
-`arr-setup` runs after the apps are up and connects them through their APIs:
+On Linux and macOS use `./install.sh` instead of `.\install.ps1`.
 
-- Every web UI gets the same login, `STACK_USER` / `STACK_PASSWORD`.
-- qBittorrent gets `tv`, `movies`, and `music` categories and stops seeding at ratio 1, so the apps can clean up finished torrents.
-- Sonarr, Radarr, and Lidarr get their media folders and qBittorrent as the download client.
-- Prowlarr is linked to all three, adds the indexers from `PROWLARR_INDEXERS`, and routes them through FlareSolverr.
-- Bazarr turns on subtitle providers that need no account and uses the languages in `SUBTITLE_LANGUAGES`.
-- Emby finishes its first-run wizard and gets Movies, Shows, and Music libraries. The *arr apps tell Emby to rescan after each import.
-- Seerr connects to Emby, Radarr, and Sonarr.
-- Homarr gets an owner account and a board with a tile for each app.
-
-When everything succeeds, both setup containers delete themselves. If a step fails, the others still run and `arr-setup` stays so you can read `docker logs arr-setup`. Running `docker compose up -d` again is safe; the script skips anything already in place.
-
-## Quick start
-
-You need Docker (Docker Desktop on Windows or macOS, Docker Engine on Linux) and a few GB of free RAM.
-
-```bash
-git clone https://github.com/MihrimatriX/arr-stack.git
-cd arr-stack
-cp .env.example .env
-```
-
-Open `.env` and at least change `STACK_PASSWORD`. Then:
-
-```bash
-docker compose up -d
-docker logs -f arr-setup   # wait for "done"
-```
-
-The first boot takes a few minutes. After that, open Homarr at http://localhost:7575 and sign in with your `STACK_USER` and `STACK_PASSWORD`. Homarr requires a symbol in the password, so if yours has none, the script adds `!` to the end for Homarr only.
+| Command | What it does |
+|---|---|
+| `.\install.ps1` | Install, or apply changes from `.env` |
+| `.\install.ps1 check` | Test every connection |
+| `.\install.ps1 backup` | Back up the settings now |
+| `.\install.ps1 update` | Back up, pull the newest version of this repo and its pinned images, restart, test |
+| `.\install.ps1 restore <file>` | Go back to a backup. Current settings are moved aside, not deleted |
 
 ## Settings in `.env`
 
 | Variable | Meaning |
 |---|---|
-| `PUID`, `PGID` | User and group that own the files (Linux) |
-| `TZ` | Time zone, for example `Europe/Istanbul` |
-| `*_PORT` | Port each app uses on your machine |
-| `CONFIG_ROOT` | Where app settings live (`./config`) |
-| `MEDIA_MOVIES_DIR`, `MEDIA_TV_DIR`, `MEDIA_MUSIC_DIR` | Library folders |
-| `DOWNLOADS_ROOT` | Download folder |
 | `STACK_USER`, `STACK_PASSWORD` | One login for all web UIs |
-| `PROWLARR_INDEXERS` | Indexers to add, comma separated. Leave empty to skip |
+| `DATA_ROOT` | Library and downloads. Keep it on one disk, or hardlinks can't work |
+| `CONFIG_ROOT` | Where app settings live |
+| `BACKUP_DIR`, `BACKUP_KEEP_DAYS` | Where backups go and for how long. Another disk is best |
+| `TZ` | Time zone, for example `Europe/Istanbul` |
+| `UI_LANGUAGE` | Dashboard and notification language, `tr` or `en` |
 | `SUBTITLE_LANGUAGES` | Subtitle languages, the first one is preferred. Default `tr,en` |
-| `WATCHTOWER_NOTIFICATIONS` | Optional notification URL, for example a Discord webhook |
+| `PROWLARR_INDEXERS` | Indexers to add, comma separated. Leave empty to skip |
+| `NTFY_TOPIC` | [ntfy](https://ntfy.sh/) topic for phone notifications. The installer makes one up; `off` disables them |
+| `*_PORT` | Port each app uses on your machine |
+| `BIND_IP` | `0.0.0.0` opens the apps to your home network, `127.0.0.1` keeps them on this machine |
+| `HOMELAB_HOST` | Address used in dashboard links. Filled in with the machine's LAN address |
+
+Changing `STACK_PASSWORD` later updates Sonarr, Radarr, Lidarr, Prowlarr, and Bazarr. Change it by hand in qBittorrent, Emby, and Immich before you run the installer again.
 
 ## Folders
 
 ```
 arr-stack/
-├── docker-compose.yml   # all services
-├── .env.example         # copy to .env
-├── setup/bootstrap.py   # first-run wiring
-├── config/              # app settings (not in git)
-├── downloads/           # in-progress and finished downloads
-└── media/
-    ├── movies/
-    ├── tv/
-    └── music/
+├── install.ps1, install.sh   # start here
+├── docker-compose.yml        # all services
+├── docker-compose.vpn.yml    # added when a VPN is set
+├── .env                      # your settings (not in git)
+├── setup/                    # the scripts behind the installer
+├── config/                   # app settings and databases
+├── backups/                  # nightly backups of config/ and .env
+└── data/
+    ├── torrents/             # downloads
+    ├── media/                # movies, tv, music: what Emby shows
+    └── photos/               # Immich
 ```
 
-`config/`, `downloads/`, `media/`, and `.env` are in `.gitignore`. To back up your setup, copy `config/` and `.env`:
+## Good to know
 
-```bash
-tar -czf arr-stack-backup-$(date +%Y%m%d).tar.gz config/ .env
-```
+**Versions.** Apps that keep a database are pinned to an exact version, so an upgrade never arrives overnight. Watchtower only installs rebuilds of the same version. Dependabot opens a pull request when a new version comes out; `update` installs what is in the repo.
+
+**Backups** cover `config/` and `.env`, which includes your passwords. Movies, shows, and Immich photos are not included.
+
+**Security.** The apps are reachable from your home network. Homepage has no login of its own. Don't forward these ports on your router; use Tailscale instead. The setup, backup, update, and watchdog containers can control Docker on the host.
+
+**Your own changes.** The quality profiles are in `config/recyclarr/recyclarr.yml` and the dashboard in `config/homepage/`. Setup rewrites those files on each run until you delete their first line.
 
 ## Troubleshooting
+
+Run `.\install.ps1 check` first. It names the connection that is broken.
 
 ```bash
 docker compose ps              # what is running
 docker logs arr-setup          # why setup failed, if it did
 docker compose logs -f sonarr  # one app's logs
-docker compose restart sonarr
 ```
 
-If qBittorrent login fails during setup, you probably have an old qBittorrent config in `config/qbittorrent`. Put its password in `STACK_PASSWORD`, or delete that folder and start again.
+If qBittorrent login fails during setup, there is probably an older qBittorrent config with a different password in `config/qbittorrent`. Put that password in `STACK_PASSWORD`, or delete the folder and start again.
 
-If a file finishes downloading but never shows up in Emby, check that the folder paths in `.env` exist and that Docker can write to them.
+## Upgrading from the old layout
 
-## Notes
+Versions before the installer had separate `downloads/` and `media/` folders. The apps remember those paths, so the clean way is a fresh setup that imports your existing library:
 
-The apps listen on every network interface of the host, so other devices on your LAN can reach them. Homarr tiles link to `localhost`; edit the tiles if you use the board from another device. Don't expose these ports to the internet without a reverse proxy and HTTPS.
+```bash
+docker compose down
+mv config config-old && mkdir config
+mkdir -p data/media data/torrents
+mv media/* data/media/ && mv downloads/* data/torrents/
+./install.sh
+```
 
-Only download content you have the right to download.
+Then use *Library Import* in Sonarr and Radarr on `/data/media/tv` and `/data/media/movies`.
 
-Container images come from [LinuxServer.io](https://www.linuxserver.io/) and the projects listed above.
+## License and use
+
+Only download content you have the right to download. Container images come from [LinuxServer.io](https://www.linuxserver.io/) and the projects listed above.

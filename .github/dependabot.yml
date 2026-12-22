@@ -1,0 +1,7 @@
+# opens a pull request when a pinned image in docker-compose.yml has a new version
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly

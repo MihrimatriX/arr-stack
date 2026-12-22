@@ -1,0 +1,23 @@
+# TRaSH Guides quality profiles for Sonarr and Radarr: https://recyclarr.dev
+# List other profiles:  docker exec recyclarr recyclarr list quality-profiles radarr
+sonarr:
+  tv:
+    base_url: http://sonarr:8989
+    api_key: !secret sonarr_apikey
+    quality_definition:
+      type: series
+    quality_profiles:
+      - trash_id: 72dae194fc92bf828f32cde7744e51a1  # WEB-1080p
+        reset_unmatched_scores:
+          enabled: true
+
+radarr:
+  movies:
+    base_url: http://radarr:7878
+    api_key: !secret radarr_apikey
+    quality_definition:
+      type: movie
+    quality_profiles:
+      - trash_id: d1d67249d3890e49bc12e275d989a7e9  # HD Bluray + WEB
+        reset_unmatched_scores:
+          enabled: true
