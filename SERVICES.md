@@ -6,47 +6,54 @@ Each service in `docker-compose.yml`, what it does, and what `setup/bootstrap.py
 
 | Service / Servis | Port | Image / İmaj |
 |---|---|---|
-| Homarr | 7575 | `ghcr.io/ajnart/homarr` |
+| Homepage | 7575 | `ghcr.io/gethomepage/homepage` |
 | Seerr | 5055 | `ghcr.io/seerr-team/seerr` |
+| Emby | 8096 | `lscr.io/linuxserver/emby` |
 | Sonarr | 8989 | `lscr.io/linuxserver/sonarr` |
 | Radarr | 7878 | `lscr.io/linuxserver/radarr` |
 | Lidarr | 8686 | `lscr.io/linuxserver/lidarr` |
 | Prowlarr | 9696 | `lscr.io/linuxserver/prowlarr` |
-| FlareSolverr | internal / dahili | `ghcr.io/flaresolverr/flaresolverr` |
 | Bazarr | 6767 | `lscr.io/linuxserver/bazarr` |
 | qBittorrent | 8080, 6881 | `lscr.io/linuxserver/qbittorrent` |
-| Emby | 8096 | `lscr.io/linuxserver/emby` |
+| FlareSolverr | internal / dahili | `ghcr.io/flaresolverr/flaresolverr` |
+| Recyclarr | internal / dahili | `ghcr.io/recyclarr/recyclarr` |
+| watchdog | none / yok | `python` |
+| backup | none / yok | `offen/docker-volume-backup` |
 | Watchtower | none / yok | `nickfedor/watchtower` |
+| Tailscale (optional / isteğe bağlı) | none / yok | `tailscale/tailscale` |
+| Gluetun (optional / isteğe bağlı) | none / yok | `qmcgaw/gluetun` |
+| Immich (optional / isteğe bağlı) | 2283 | `ghcr.io/immich-app/*` |
+| Vaultwarden (optional / isteğe bağlı) | 8222, this machine only / yalnızca bu bilgisayar | `vaultwarden/server` |
 
-## Homarr
+## Homepage
 
-The start page, with a tile for every app and a calendar of upcoming episodes and movies.
+The start page, with a tile for every app and a calendar of upcoming episodes and movies. It has no login.
 
-Setup creates the owner account with `STACK_USER` and `STACK_PASSWORD`. Homarr requires a symbol in the password, so if yours has none it gets `!` added at the end for Homarr only. The board gets one tile per app with a status check, API keys for Sonarr, Radarr, Lidarr, and Seerr, and a calendar widget. On later runs only the API keys are refreshed, so your own layout changes stay.
+Setup writes the whole dashboard to `config/homepage/`: links with the server's LAN address, API keys for the live numbers, and the calendar. It rewrites those files on each run. To keep your own edits, delete the first line of a file.
 
-Tüm uygulamalara tek yerden ulaştığın ana panel. Her uygulama için bir kart ve yaklaşan bölüm ve filmleri gösteren bir takvim var.
+Tüm uygulamalara tek yerden ulaştığın ana sayfa. Her uygulama için bir kart ve yaklaşan bölüm ve filmleri gösteren bir takvim var. Giriş istemiyor.
 
-Kurulum, `STACK_USER` ve `STACK_PASSWORD` ile yönetici hesabını açıyor. Homarr şifrede en az bir sembol istediği için, şifrende sembol yoksa Homarr'daki şifrenin sonuna `!` ekleniyor. Panoya her uygulama için çalışıp çalışmadığını gösteren bir kart, Sonarr, Radarr, Lidarr ve Seerr'in API anahtarları ve bir takvim ekleniyor. Sonraki çalıştırmalarda yalnızca API anahtarları güncelleniyor; panoda yaptığın değişiklikler korunuyor.
+Kurulum bütün sayfayı `config/homepage/` klasörüne yazıyor: sunucunun ev ağındaki adresiyle bağlantılar, güncel sayılar için API anahtarları ve takvim. Bu dosyalar her çalıştırmada yeniden yazılıyor. Kendi değişikliklerini korumak için dosyanın ilk satırını sil.
 
 ## Seerr
 
 A request page for movies and shows. Users sign in with their Emby account.
 
-Setup signs in with your Emby login (that account becomes the Seerr admin), imports the Emby libraries, and links Radarr for movies and Sonarr for shows with their first quality profile. Music requests are not supported; add music in Lidarr.
+Setup signs in with your Emby login (that account becomes the Seerr admin), imports the Emby libraries, and links Radarr for movies and Sonarr for shows with the quality profiles that Recyclarr installs. Music requests are not supported; add music in Lidarr.
 
 Film ve dizi isteyebileceğin sayfa. Kullanıcılar Emby hesaplarıyla giriş yapıyor.
 
-Kurulum senin Emby hesabınla oturum açıyor (bu hesap Seerr'in yöneticisi oluyor), Emby kütüphanelerini içeri alıyor ve filmler için Radarr'ı, diziler için Sonarr'ı ilk kalite profiliyle bağlıyor. Seerr'den müzik istenemiyor, müziği Lidarr'dan eklemen gerekiyor.
+Kurulum senin Emby hesabınla oturum açıyor (bu hesap Seerr'in yöneticisi oluyor), Emby kütüphanelerini içeri alıyor ve filmler için Radarr'ı, diziler için Sonarr'ı Recyclarr'ın kurduğu kalite profilleriyle bağlıyor. Seerr'den müzik istenemiyor, müziği Lidarr'dan eklemen gerekiyor.
 
 ## Sonarr, Radarr, Lidarr
 
-Sonarr tracks TV shows, Radarr movies, and Lidarr music. Each one searches through Prowlarr, sends downloads to qBittorrent, and moves finished files into the library with clean names.
+Sonarr tracks TV shows, Radarr movies, and Lidarr music. Each one searches through Prowlarr, sends downloads to qBittorrent, and links finished files into the library with clean names. Hardlinks keep a seeding file from taking up space twice.
 
-For each app, setup writes an API key before the first start, sets the web login, adds the library folder (`/tv`, `/movies`, `/music`), adds qBittorrent as the download client with its own category (`tv`, `movies`, `music`), and adds an Emby connection that triggers a library rescan after imports, upgrades, renames, and deletes.
+For each app, setup writes an API key before the first start, sets the web login, turns on renaming, adds the library folder (`/data/media/tv`, `/data/media/movies`, `/data/media/music`), adds qBittorrent as the download client with its own category (`tv`, `movies`, `music`), and adds an Emby connection that triggers a library rescan after imports, upgrades, renames, and deletes.
 
-Sonarr dizileri, Radarr filmleri, Lidarr da müziği takip ediyor. Üçü de Prowlarr üzerinden arama yapıyor, indirilecekleri qBittorrent'e gönderiyor ve biten dosyaları düzgün isimlerle kütüphaneye taşıyor.
+Sonarr dizileri, Radarr filmleri, Lidarr da müziği takip ediyor. Üçü de Prowlarr üzerinden arama yapıyor, indirilecekleri qBittorrent'e gönderiyor ve biten dosyaları düzgün isimlerle kütüphaneye bağlıyor. Hardlink sayesinde seed edilen dosya diskte iki kez yer kaplamıyor.
 
-Kurulum her biri için şunları yapıyor: ilk açılıştan önce bir API anahtarı oluşturuyor, web arayüzü girişini ayarlıyor, kütüphane klasörünü (`/tv`, `/movies`, `/music`) tanımlıyor ve qBittorrent'i kendine ait bir kategoriyle (`tv`, `movies`, `music`) indirme istemcisi olarak ekliyor. Ayrıca bir Emby bağlantısı kuruyor; böylece dosya eklendiğinde, kalitesi yükseltildiğinde, adı değiştiğinde ya da silindiğinde Emby kütüphaneyi yeniden tarıyor.
+Kurulum her biri için şunları yapıyor: ilk açılıştan önce bir API anahtarı oluşturuyor, web arayüzü girişini ayarlıyor, yeniden adlandırmayı açıyor, kütüphane klasörünü (`/data/media/tv`, `/data/media/movies`, `/data/media/music`) tanımlıyor ve qBittorrent'i kendine ait bir kategoriyle (`tv`, `movies`, `music`) indirme istemcisi olarak ekliyor. Ayrıca bir Emby bağlantısı kuruyor; böylece dosya eklendiğinde, kalitesi yükseltildiğinde, adı değiştiğinde ya da silindiğinde Emby kütüphaneyi yeniden tarıyor.
 
 ## Prowlarr
 
@@ -78,11 +85,11 @@ Kurulum Bazarr'ı Sonarr ve Radarr'a bağlıyor, web arayüzü girişini ayarlı
 
 The torrent client. Web UI on `QBITTORRENT_WEBUI_PORT`, torrent traffic on `QBITTORRENT_BT_PORT`.
 
-Setup writes the web login before the first start, sets the save path to `/downloads`, creates the `tv`, `movies`, and `music` categories, and stops seeding at ratio 1 so the *arr apps can remove finished torrents.
+Setup writes the web login before the first start, sets the save path to `/data/torrents`, creates the `tv`, `movies`, and `music` categories, and stops seeding at ratio 1 so the *arr apps can remove finished torrents.
 
 Torrent istemcisi. Web arayüzü `QBITTORRENT_WEBUI_PORT`, torrent trafiği ise `QBITTORRENT_BT_PORT` üzerinden çalışıyor.
 
-Kurulum, ilk açılıştan önce web arayüzü giriş bilgilerini yazıyor, indirme klasörünü `/downloads` yapıyor ve `tv`, `movies`, `music` kategorilerini oluşturuyor. Paylaşım oranı 1'e ulaşınca seed duruyor; böylece *arr uygulamaları biten torrent'leri kaldırabiliyor.
+Kurulum, ilk açılıştan önce web arayüzü giriş bilgilerini yazıyor, indirme klasörünü `/data/torrents` yapıyor ve `tv`, `movies`, `music` kategorilerini oluşturuyor. Paylaşım oranı 1'e ulaşınca seed duruyor; böylece *arr uygulamaları biten torrent'leri kaldırabiliyor.
 
 ## Emby
 
@@ -94,11 +101,45 @@ Medya sunucusu. Kütüphaneni tarayıcıda ve TV, telefon, tablet için Emby uyg
 
 Kurulum, ilk kurulum ekranını senin bilgilerinle geçiyor, Movies, Shows ve Music kütüphanelerini oluşturuyor ve *arr uygulamalarının tarama başlatmak için kullandığı bir API anahtarı üretiyor. Bu tarama özellikle Windows'ta önemli, çünkü orada Docker klasöre eklenen yeni dosyaları container'a haber vermiyor.
 
+## Recyclarr
+
+Installs the TRaSH Guides quality profiles, `WEB-1080p` in Sonarr and `HD Bluray + WEB` in Radarr, and refreshes them every day at 05:00. To pick other profiles, edit `config/recyclarr/recyclarr.yml` (delete its first line so setup leaves it alone) and run `docker restart recyclarr`. Lidarr is not supported.
+
+TRaSH Guides kalite profillerini kuruyor (Sonarr'da `WEB-1080p`, Radarr'da `HD Bluray + WEB`) ve her gün 05:00'te güncelliyor. Başka profil seçmek için `config/recyclarr/recyclarr.yml` dosyasını düzenle (kurulumun dokunmaması için ilk satırını sil) ve `docker restart recyclarr` çalıştır. Lidarr desteklenmiyor.
+
+## watchdog
+
+`setup/watchdog.py` looks at the containers every minute. It restarts the ones Docker marks unhealthy, at most three times an hour each, and tells you through ntfy. It also warns when less than 10% of the data disk is free. The System tiles on Homepage come from it too, over port 8000, which is only reachable from inside the stack.
+
+`setup/watchdog.py` container'lara dakikada bir bakıyor. Docker'ın sağlıksız işaretlediklerini saatte en fazla üç kez yeniden başlatıyor ve ntfy ile haber veriyor. Veri diskinde %10'dan az yer kaldığında da uyarıyor. Homepage'deki Sistem kartları da bilgiyi ondan alıyor; bunun için kullandığı 8000 portuna yalnızca diğer container'lar erişebiliyor.
+
+## backup
+
+Every night at 04:00 it stops the apps that keep a database for about half a minute, archives `config/` and `.env` to `BACKUP_DIR`, and starts them again. Backups older than `BACKUP_KEEP_DAYS` are deleted. You get a notification only when a backup fails.
+
+Her gece 04:00'te veritabanı tutan uygulamaları yarım dakika kadar durdurup `config/` klasörünü ve `.env` dosyasını `BACKUP_DIR` içine arşivliyor, sonra yeniden başlatıyor. `BACKUP_KEEP_DAYS` değerinden eski yedekler siliniyor. Yalnızca yedek alınamazsa bildirim geliyor.
+
 ## Watchtower
 
-Checks for new images every night at 04:30 and updates only the containers of this stack, then removes the old images. Set `WATCHTOWER_NOTIFICATIONS` to get a message when it updates something.
+Every night at 04:30 it looks for rebuilt images of the installed versions, updates only this stack's containers, and removes the old images. It never moves a pinned app to a new version; the installer's `update` command does that. Gluetun and Immich are left out.
 
-Her gece saat 04:30'da yeni imaj olup olmadığına bakıyor, yalnızca bu stack'teki container'ları güncelliyor ve eski imajları siliyor. Bir güncelleme yapıldığında haberin olsun istiyorsan `WATCHTOWER_NOTIFICATIONS` değerini doldur.
+Her gece 04:30'da kurulu sürümlerin yenilenmiş imajlarına bakıyor, yalnızca bu stack'teki container'ları güncelliyor ve eski imajları siliyor. Sabitlenmiş bir uygulamayı yeni sürüme geçirmiyor; bunu kurulumun `update` komutu yapıyor. Gluetun ve Immich kapsam dışı.
+
+## Tailscale, Gluetun, Immich, Vaultwarden
+
+Optional. Switch them on in `.env` and run the installer again.
+
+- **Tailscale** advertises the server's own LAN address to your tailnet, so the links you use at home also work away from home. Approve that route once in the Tailscale admin console.
+- **Gluetun** is added by `docker-compose.vpn.yml`. qBittorrent shares its network, so torrent traffic stops when the VPN is down.
+- **Immich** gets an admin account with the email `<STACK_USER>@homelab.local` and your stack password. Photos are in `data/photos`, its database in a Docker volume. Neither is part of the nightly backup.
+- **Vaultwarden** is reachable through Tailscale over HTTPS, and on the server itself. Set `VAULTWARDEN_SIGNUPS=false` after creating your account.
+
+İsteğe bağlı. `.env` içinde açıp kurulumu tekrar çalıştırıyorsun.
+
+- **Tailscale**, sunucunun ev ağındaki adresini Tailscale ağına duyuruyor; evde kullandığın bağlantılar dışarıda da çalışıyor. Bu yönlendirmeyi Tailscale yönetim sayfasında bir kez onaylaman gerekiyor.
+- **Gluetun**, `docker-compose.vpn.yml` ile ekleniyor. qBittorrent onun ağını kullandığı için VPN kapanınca torrent trafiği de duruyor.
+- **Immich**'te `<STACK_USER>@homelab.local` adresi ve ortak şifrenle bir yönetici hesabı açılıyor. Fotoğraflar `data/photos` içinde, veritabanı bir Docker volume'unda. İkisi de gece yedeğine dahil değil.
+- **Vaultwarden**'a Tailscale üzerinden HTTPS ile ve sunucunun kendisinden erişiliyor. Hesabını açtıktan sonra `VAULTWARDEN_SIGNUPS=false` yap.
 
 ## arr-seed, arr-setup
 

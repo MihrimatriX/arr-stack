@@ -116,10 +116,11 @@
 <header class="hero">
   <h1 lang="en">Your own media server, <em>set up for you.</em></h1>
   <h1 lang="tr">Kendi medya sunucun, <em>kurulumu hazır.</em></h1>
-  <p lang="en">Ask for a movie, show, or album. The stack finds it, downloads it, adds subtitles, and puts it in a library you can watch on your TV, phone, or browser. One command connects all eleven apps to each other.</p>
+  <p lang="en">Ask for a movie, show, or album. The stack finds it, downloads it, adds subtitles, and puts it in a library you can watch on your TV, phone, or browser. One command installs the apps and connects them to each other.</p>
   <p lang="tr">İzlemek istediğin filmi, diziyi ya da albümü seç. Sistem onu buluyor, indiriyor, altyazısını ekliyor ve kütüphanene koyuyor. Sen de TV'den, telefondan ya da tarayıcıdan izliyorsun. On bir uygulamanın birbirine bağlanması tek bir komutla hallediliyor.</p>
   <div class="cta">
     <a class="btn primary" href="#start"><span lang="en">Get started</span><span lang="tr">Hemen başla</span></a>
+    <a class="btn" lang="tr" href="rehber.html">Kullanım rehberi</a>
     <a class="btn" href="https://github.com/MihrimatriX/arr-stack#readme">README</a>
   </div>
   <ul class="toc" lang="en">
@@ -154,7 +155,7 @@
     <div class="box" lang="en"><h3>Good fit if you</h3><ul>
       <li>have a PC, mini PC, or home server that stays on</li>
       <li>want movies, shows, and music in one library for the whole house</li>
-      <li>would rather not configure eleven apps by hand</li>
+      <li>would rather not configure a dozen apps by hand</li>
       <li>are fine running a few Docker commands</li></ul></div>
     <div class="box" lang="tr"><h3>Kimler için uygun?</h3><ul>
       <li>Sürekli açık kalan bir bilgisayarı, mini PC'si ya da ev sunucusu olanlar</li>
@@ -195,12 +196,12 @@
       <p lang="tr">Prowlarr, indexer'ların (yani içerikleri listeleyen sitelerin) listesini tutuyor ve hepsinde aynı anda arama yapıyor. Bazı siteler Cloudflare korumasının arkasında. FlareSolverr bu siteleri arka planda bir tarayıcıyla açıyor, böylece arama takılmadan devam ediyor.</p></div>
     <div class="step"><span class="who">qBittorrent</span>
       <h3 lang="en">It downloads</h3><h3 lang="tr">İndirme başlıyor</h3>
-      <p lang="en">Radarr picks the best result and hands it to qBittorrent under the <code>movies</code> category, so the file lands in <code>downloads/movies</code>. Seeding stops at ratio 1.</p>
-      <p lang="tr">Radarr en iyi sonucu seçip <code>movies</code> kategorisiyle qBittorrent'e gönderiyor. Dosya <code>downloads/movies</code> klasörüne iniyor. Paylaşım oranı 1'e ulaşınca seed duruyor.</p></div>
+      <p lang="en">Radarr picks the best result and hands it to qBittorrent under the <code>movies</code> category, so the file lands in <code>data/torrents/movies</code>. Seeding stops at ratio 1.</p>
+      <p lang="tr">Radarr en iyi sonucu seçip <code>movies</code> kategorisiyle qBittorrent'e gönderiyor. Dosya <code>data/torrents/movies</code> klasörüne iniyor. Paylaşım oranı 1'e ulaşınca seed duruyor.</p></div>
     <div class="step"><span class="who">Radarr + Bazarr</span>
       <h3 lang="en">It gets tidied up</h3><h3 lang="tr">Dosya düzenleniyor</h3>
-      <p lang="en">When the download is done, Radarr moves the file to <code>media/movies</code> with a clean name like <code>Movie Title (2026)</code>. Bazarr notices the new file and fetches subtitles in your languages.</p>
-      <p lang="tr">İndirme bitince Radarr dosyayı <code>Film Adı (2026)</code> gibi düzgün bir isimle <code>media/movies</code> klasörüne taşıyor. Bazarr yeni dosyayı fark edip seçtiğin dillerde altyazı indiriyor.</p></div>
+      <p lang="en">When the download is done, Radarr links the file into <code>data/media/movies</code> with a clean name like <code>Movie Title (2026)</code>. Bazarr notices the new file and fetches subtitles in your languages.</p>
+      <p lang="tr">İndirme bitince Radarr dosyayı <code>Film Adı (2026)</code> gibi düzgün bir isimle <code>data/media/movies</code> klasörüne bağlıyor; dosya diskte iki kez yer kaplamıyor. Bazarr yeni dosyayı fark edip seçtiğin dillerde altyazı indiriyor.</p></div>
     <div class="step"><span class="who">Emby</span>
       <h3 lang="en">You watch it</h3><h3 lang="tr">İzlemeye hazır</h3>
       <p lang="en">Radarr tells Emby to rescan its library. The movie shows up with poster and metadata, ready to play in a browser or in the Emby apps for TV, phone, and tablet.</p>
@@ -219,21 +220,21 @@
       <h3 lang="en">Config files are written first</h3><h3 lang="tr">Önce ayar dosyaları yazılıyor</h3>
       <p lang="en">Before any app starts, arr-seed generates API keys for Sonarr, Radarr, Lidarr, and Prowlarr and writes them into their config files. It also writes the qBittorrent login and tells Bazarr where Sonarr and Radarr are. Knowing the keys up front means nothing has to be copied later.</p>
       <p lang="tr">Uygulamalar daha açılmadan arr-seed devreye giriyor. Sonarr, Radarr, Lidarr ve Prowlarr için API anahtarlarını üretip ayar dosyalarına yazıyor. qBittorrent'in giriş bilgilerini de yazıyor ve Bazarr'a Sonarr ile Radarr'ın adresini veriyor. Anahtarlar en baştan belli olduğu için sonradan hiçbir şeyi kopyalamak gerekmiyor.</p></div>
-    <div class="step"><span class="who">docker compose</span>
+    <div class="step"><span class="who">install.ps1 / install.sh</span>
       <h3 lang="en">The apps start</h3><h3 lang="tr">Uygulamalar açılıyor</h3>
       <p lang="en">The apps that depend on those files wait until arr-seed has finished, then start with the keys already in place. The first start can take a few minutes while each app sets up its database.</p>
       <p lang="tr">Bu dosyalara ihtiyacı olan uygulamalar arr-seed'in işini bitirmesini bekliyor, sonra anahtarları hazır bulup açılıyor. Her uygulama ilk açılışta kendi veritabanını oluşturduğu için bu birkaç dakika sürebilir.</p></div>
     <div class="step"><span class="who">arr-setup</span>
       <h3 lang="en">Everything gets connected</h3><h3 lang="tr">Uygulamalar birbirine bağlanıyor</h3>
-      <p lang="en">arr-setup waits for each app to answer, then goes through them one by one over their APIs: qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Emby, Seerr, Homarr. If one step fails, it logs the error and moves on to the next.</p>
-      <p lang="tr">arr-setup her uygulamanın yanıt vermesini bekliyor, ardından API'leri üzerinden sırayla hepsini ayarlıyor: qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Emby, Seerr ve Homarr. Bir adımda hata çıkarsa bunu loga yazıp bir sonrakine geçiyor.</p></div>
+      <p lang="en">arr-setup waits for each app to answer, then goes through them one by one over their APIs: qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, Bazarr, Emby, Seerr, Homepage. If one step fails, it logs the error and moves on to the next.</p>
+      <p lang="tr">arr-setup her uygulamanın yanıt vermesini bekliyor, ardından API'leri üzerinden sırayla hepsini ayarlıyor: qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, Bazarr, Emby, Seerr ve Homepage. Bir adımda hata çıkarsa bunu loga yazıp bir sonrakine geçiyor.</p></div>
     <div class="step"><span class="who">cleanup</span>
       <h3 lang="en">The helpers remove themselves</h3><h3 lang="tr">Yardımcı container'lar siliniyor</h3>
       <p lang="en">If every step worked, arr-seed and arr-setup delete their own containers so they don't clutter Docker Desktop. If something failed, arr-setup stays so you can read <code>docker logs arr-setup</code>.</p>
       <p lang="tr">Her şey yolunda gittiyse arr-seed ve arr-setup, Docker Desktop'ta boşuna yer kaplamasınlar diye kendilerini siliyor. Bir sorun çıktıysa arr-setup silinmiyor; <code>docker logs arr-setup</code> komutuyla ne olduğuna bakabilirsin.</p></div>
   </div>
-  <p class="note" lang="en">The script checks before it changes anything, so running <code>docker compose up -d</code> again is safe. It adds what's missing and leaves the rest alone, including the changes you made to the Homarr board.</p>
-  <p class="note" lang="tr">Script bir ayarı değiştirmeden önce mevcut duruma bakıyor. Bu yüzden <code>docker compose up -d</code> komutunu istediğin kadar tekrar çalıştırabilirsin. Yalnızca eksik olanları tamamlıyor, Homarr panosunda yaptığın değişiklikler de dahil olmak üzere geri kalan her şeyi olduğu gibi bırakıyor.</p>
+  <p class="note" lang="en">The script checks before it changes anything, so running the installer again is safe. It adds what's missing and leaves the rest alone.</p>
+  <p class="note" lang="tr">Script bir ayarı değiştirmeden önce mevcut duruma bakıyor. Bu yüzden kurulumu istediğin kadar tekrar çalıştırabilirsin. Yalnızca eksik olanları tamamlıyor, geri kalan her şeyi olduğu gibi bırakıyor.</p>
 </section>
 
 <section id="services">
@@ -252,45 +253,47 @@
   <p class="lead" lang="en">These are the steps a typical guide walks you through by hand. Here the script does them.</p>
   <p class="lead" lang="tr">Kurulum rehberlerinde elle yapman istenen adımların hepsini burada script yapıyor.</p>
   <ul class="checks" lang="en">
-    <li><b>One login everywhere</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr, Emby, and Homarr all use <code>STACK_USER</code> and <code>STACK_PASSWORD</code>. Seerr signs you in with the same Emby account.</span></li>
+    <li><b>One login everywhere</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr, and Emby all use <code>STACK_USER</code> and <code>STACK_PASSWORD</code>. Seerr signs you in with the same Emby account.</span></li>
     <li><b>Download client and folders</b><span class="d">Each *arr app gets qBittorrent as its download client with its own category (<code>tv</code>, <code>movies</code>, <code>music</code>) and its library folder as the root folder.</span></li>
     <li><b>Indexers</b><span class="d">Prowlarr is linked to Sonarr, Radarr, and Lidarr with full sync, so any indexer you add there shows up in all three. The indexers listed in <code>PROWLARR_INDEXERS</code> are added for you. One that fails its connection test is skipped with a message in the log.</span></li>
     <li><b>Cloudflare</b><span class="d">FlareSolverr is added to Prowlarr as a proxy and every indexer is tagged to use it when a site asks for a Cloudflare check.</span></li>
     <li><b>Subtitles</b><span class="d">Bazarr is linked to Sonarr and Radarr, gets a language profile from <code>SUBTITLE_LANGUAGES</code> (default Turkish, then English), and turns on providers that work without an account, including turkcealtyazi.org, YIFY Subtitles, and Gestdown.</span></li>
     <li><b>Media server</b><span class="d">Emby's startup wizard is completed with your login, and Movies, Shows, and Music libraries are created. Each *arr app tells Emby to rescan after an import, which matters on Windows where Docker doesn't pass file change events through.</span></li>
     <li><b>Requests</b><span class="d">Seerr connects to Emby and imports its libraries, then links Radarr for movies and Sonarr for shows with their default quality profile.</span></li>
-    <li><b>Dashboard</b><span class="d">Homarr gets an owner account, a tile for every app with a status check, API connections to Sonarr, Radarr, Lidarr, and Seerr, and a calendar of upcoming releases.</span></li>
+    <li><b>Dashboard</b><span class="d">Homepage gets a tile for every app with live numbers and a status check, links that work from any device at home, and a calendar of upcoming releases.</span></li>
   </ul>
   <ul class="checks" lang="tr">
-    <li><b>Her yerde aynı giriş bilgileri</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr, Emby ve Homarr'a aynı <code>STACK_USER</code> ve <code>STACK_PASSWORD</code> ile giriyorsun. Seerr'e de aynı Emby hesabınla giriş yapıyorsun.</span></li>
+    <li><b>Her yerde aynı giriş bilgileri</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr ve Emby'ye aynı <code>STACK_USER</code> ve <code>STACK_PASSWORD</code> ile giriyorsun. Seerr'e de aynı Emby hesabınla giriş yapıyorsun.</span></li>
     <li><b>İndirme programı ve klasörler</b><span class="d">Her *arr uygulamasına indirme programı olarak qBittorrent ekleniyor, her biri kendi kategorisini (<code>tv</code>, <code>movies</code>, <code>music</code>) kullanıyor. Kütüphane klasörleri de hazır tanımlanıyor.</span></li>
     <li><b>Indexer'lar</b><span class="d">Prowlarr, Sonarr, Radarr ve Lidarr'a bağlanıyor ve tam senkronize çalışıyor. Prowlarr'a eklediğin her indexer üç uygulamada da otomatik olarak görünüyor. <code>PROWLARR_INDEXERS</code> içinde yazanlar baştan ekleniyor. Bağlantı testini geçemeyen olursa atlanıyor ve loga not düşülüyor.</span></li>
     <li><b>Cloudflare</b><span class="d">FlareSolverr, Prowlarr'a proxy olarak ekleniyor. Bir site Cloudflare doğrulaması isterse tüm indexer'lar otomatik olarak onu kullanıyor.</span></li>
     <li><b>Altyazılar</b><span class="d">Bazarr, Sonarr ve Radarr'a bağlanıyor ve <code>SUBTITLE_LANGUAGES</code> ayarına göre bir dil profili oluşturuyor (varsayılan olarak önce Türkçe, sonra İngilizce). turkcealtyazi.org, YIFY Subtitles ve Gestdown gibi üyelik istemeyen sağlayıcılar açılıyor.</span></li>
     <li><b>Medya sunucusu</b><span class="d">Emby'nin ilk kurulum ekranı senin bilgilerinle geçiliyor, film, dizi ve müzik kütüphaneleri oluşturuluyor. *arr uygulamaları her yeni dosyadan sonra Emby'ye kütüphaneyi taratıyor. Bu özellikle Windows'ta önemli, çünkü orada Docker yeni eklenen dosyaları container'a haber vermiyor.</span></li>
     <li><b>İstekler</b><span class="d">Seerr, Emby'ye bağlanıp kütüphaneleri içeri alıyor. Ardından filmler için Radarr'ı, diziler için Sonarr'ı varsayılan kalite profilleriyle bağlıyor.</span></li>
-    <li><b>Ana panel</b><span class="d">Homarr'da yönetici hesabı açılıyor. Her uygulama için çalışıp çalışmadığını gösteren bir kart ekleniyor, Sonarr, Radarr, Lidarr ve Seerr'e API bağlantısı kuruluyor ve yaklaşan yayınları gösteren bir takvim yerleştiriliyor.</span></li>
+    <li><b>Ana panel</b><span class="d">Homepage'de her uygulama için durumunu ve güncel sayılarını gösteren bir kart hazırlanıyor. Bağlantılar evdeki her cihazdan çalışıyor, yaklaşan yayınlar da takvimde görünüyor.</span></li>
   </ul>
 </section>
 
 <section id="start">
   <div class="eyebrow" lang="en">Install</div><div class="eyebrow" lang="tr">Kurulum</div>
-  <h2 lang="en">Start in three commands</h2>
-  <h2 lang="tr">Üç komutla kurulum</h2>
-  <p class="lead" lang="en">You need Docker: Docker Desktop on Windows or macOS, Docker Engine on Linux. Leave room on the disk for your library; downloads and media both live inside the project folder unless you point them elsewhere in <code>.env</code>.</p>
+  <h2 lang="en">Install</h2>
+  <h2 lang="tr">Kurulum</h2>
+  <p class="lead" lang="en">You need Docker: Docker Desktop on Windows or macOS, Docker Engine on Linux. The app images take about 7 GB. Leave room for your library too; it lives in the <code>data</code> folder unless you set another <code>DATA_ROOT</code> in <code>.env</code>.</p>
   <p class="lead" lang="tr">İhtiyacın olan tek şey Docker: Windows ve macOS'ta Docker Desktop, Linux'ta Docker Engine. Diskte kütüphanen için yer ayırmayı unutma. <code>.env</code> dosyasında başka bir yer belirtmediğin sürece indirmeler de medya dosyaları da proje klasöründe tutuluyor.</p>
 <pre><code>git clone https://github.com/MihrimatriX/arr-stack.git && cd arr-stack
-cp .env.example .env
-docker compose up -d && docker logs -f arr-setup</code></pre>
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+# Linux, macOS
+./install.sh</code></pre>
   <div class="two">
     <div class="box" lang="en"><h3>Before the first start</h3>
-      <p>Open <code>.env</code> and change <code>STACK_PASSWORD</code> from <code>changeme</code>. Check <code>TZ</code> and, if you want, the indexer and subtitle lists. Port numbers only need changing if something else on your machine already uses them.</p></div>
+      <p>Nothing is required. The installer writes a <code>.env</code> file with a random password. To choose your own settings first, copy <code>.env.example</code> to <code>.env</code> and edit it: time zone, subtitle languages, indexers, folders.</p></div>
     <div class="box" lang="tr"><h3>İlk çalıştırmadan önce</h3>
-      <p><code>.env</code> dosyasını aç ve <code>STACK_PASSWORD</code> değerini varsayılan <code>changeme</code> şifresinden farklı bir şeyle değiştir. <code>TZ</code> ayarını kontrol et, istersen indexer ve altyazı dili listelerini de düzenle. Portları ancak bilgisayarında aynı portu kullanan başka bir program varsa değiştirmen gerekir.</p></div>
+      <p>Bir şey yapman gerekmiyor. Kurulum, rastgele bir şifreyle <code>.env</code> dosyasını kendisi oluşturuyor. Ayarları baştan seçmek istersen <code>.env.example</code> dosyasını <code>.env</code> adıyla kopyalayıp düzenle: saat dilimi, altyazı dilleri, indexer'lar, klasörler.</p></div>
     <div class="box" lang="en"><h3>When it's done</h3>
-      <p>The log ends with <code>done</code>. Open <a href="http://localhost:7575">localhost:7575</a> for Homarr and sign in. Homarr requires a symbol in the password; if yours has none, use it with <code>!</code> added at the end, only for Homarr.</p></div>
+      <p>The installer tests every connection and prints the dashboard address. It works from any device at home. Sign in to the apps with <code>admin</code> and the <code>STACK_PASSWORD</code> from <code>.env</code>.</p></div>
     <div class="box" lang="tr"><h3>Kurulum bitince</h3>
-      <p>Log, <code>done</code> satırıyla bitiyor. Homarr'ı açmak için <a href="http://localhost:7575">localhost:7575</a> adresine git ve giriş yap. Homarr şifrede en az bir sembol istiyor. Şifrende sembol yoksa Homarr'a girerken sonuna <code>!</code> ekle; diğer uygulamalarda şifren aynen geçerli.</p></div>
+      <p>Kurulum bütün bağlantıları test edip ana sayfanın adresini yazıyor. Bu adres evdeki her cihazdan açılıyor. Uygulamalara <code>admin</code> ve <code>.env</code> içindeki <code>STACK_PASSWORD</code> ile giriyorsun. Gerisi <a href="rehber.html">kullanım rehberinde</a>.</p></div>
   </div>
 </section>
 
@@ -312,30 +315,28 @@ docker compose up -d && docker logs -f arr-setup</code></pre>
     <div class="box" lang="tr"><h3>İzlemek</h3>
       <p>Emby'yi tarayıcıda aç (port 8096). TV'den ya da telefondan izlemek için Emby uygulamasını kur ve sunucu adresi olarak bilgisayarının ev ağındaki IP adresini gir.</p></div>
     <div class="box" lang="en"><h3>Keep it running</h3>
-      <p>Watchtower checks for new images every night at 04:30 and updates only this stack's containers, removing old images afterwards. Back up <code>config/</code> and <code>.env</code> and you can rebuild the whole setup on another machine.</p></div>
+      <p>Settings are backed up every night at 04:00, security updates follow at 04:30, and an app that stops responding is restarted. You get a phone notification when something needs you. <code>install.ps1 restore</code> brings a backup back.</p></div>
     <div class="box" lang="tr"><h3>Bakım ve yedekleme</h3>
-      <p>Watchtower her gece 04:30'da güncelleme olup olmadığına bakıyor, yalnızca bu stack'teki container'ları güncelliyor ve eski imajları siliyor. <code>config/</code> klasörünü ve <code>.env</code> dosyasını yedeklersen kurulumun tamamını başka bir bilgisayarda aynen yeniden kurabilirsin.</p></div>
+      <p>Ayarlar her gece 04:00'te yedekleniyor, 04:30'da güvenlik güncellemeleri alınıyor, yanıt vermeyen uygulama yeniden başlatılıyor. Bakman gereken bir şey olursa telefonuna bildirim geliyor. <code>install.ps1 restore</code> ile yedeğe dönebilirsin.</p></div>
   </div>
 <pre lang="en"><code>arr-stack/
-├── docker-compose.yml   # every service
-├── .env                 # your settings (copied from .env.example)
-├── setup/bootstrap.py   # first-run wiring
-├── config/              # each app's settings and database
-├── downloads/           # tv/ movies/ music/ categories from qBittorrent
-└── media/
-    ├── movies/          # what Emby shows as Movies
-    ├── tv/              # Shows
-    └── music/           # Music</code></pre>
+├── install.ps1, install.sh   # the installer
+├── docker-compose.yml        # every service
+├── .env                      # your settings
+├── config/                   # each app's settings and database
+├── backups/                  # nightly backups
+└── data/
+    ├── torrents/             # downloads
+    └── media/                # movies/ tv/ music/: what Emby shows</code></pre>
 <pre lang="tr"><code>arr-stack/
-├── docker-compose.yml   # tüm servisler
-├── .env                 # senin ayarların (.env.example'dan kopyalanır)
-├── setup/bootstrap.py   # ilk kurulum script'i
-├── config/              # uygulamaların ayarları ve veritabanları
-├── downloads/           # qBittorrent'in tv/ movies/ music/ klasörleri
-└── media/
-    ├── movies/          # Emby'deki film kütüphanesi
-    ├── tv/              # dizi kütüphanesi
-    └── music/           # müzik kütüphanesi</code></pre>
+├── install.ps1, install.sh   # kurulum
+├── docker-compose.yml        # tüm servisler
+├── .env                      # senin ayarların
+├── config/                   # uygulamaların ayarları ve veritabanları
+├── backups/                  # gece yedekleri
+└── data/
+    ├── torrents/             # indirmeler
+    └── media/                # movies/ tv/ music/: Emby'deki kütüphane</code></pre>
 </section>
 
 <section id="faq">
@@ -344,33 +345,33 @@ docker compose up -d && docker logs -f arr-setup</code></pre>
   <h2 lang="tr">Sık sorulan sorular</h2>
   <div lang="en">
     <details><summary>Setup says it failed. What now?</summary>
-      <p>Run <code>docker logs arr-setup</code>. Lines starting with <code>!!</code> name the app and the error. Fix the cause, then run <code>docker compose up -d</code> again; finished steps are skipped.</p></details>
+      <p>Run <code>docker logs arr-setup</code>. Lines starting with <code>!!</code> name the app and the error. Fix the cause, then run the installer again; finished steps are skipped. <code>install.ps1 check</code> tests every connection.</p></details>
     <details><summary>qBittorrent login failed during setup.</summary>
       <p>There is probably an older qBittorrent config in <code>config/qbittorrent</code> with a different password. Put that password in <code>STACK_PASSWORD</code>, or delete the folder and start again.</p></details>
     <details><summary>Can I change the password later?</summary>
-      <p>Sonarr, Radarr, Lidarr, Prowlarr, and Bazarr pick up a new <code>STACK_PASSWORD</code> on the next <code>docker compose up -d</code>. qBittorrent, Emby, and the Homarr account keep their old password, so change it in those apps first and then update <code>.env</code>.</p></details>
+      <p>Sonarr, Radarr, Lidarr, Prowlarr, and Bazarr pick up a new <code>STACK_PASSWORD</code> the next time you run the installer. qBittorrent and Emby keep their old password, so change it in those apps first and then update <code>.env</code>.</p></details>
     <details><summary>Can I use it from my phone or another computer?</summary>
-      <p>Yes, on the same local network. Use your computer's LAN address instead of <code>localhost</code>, for example <code>http://192.168.1.20:8096</code>. Homarr tiles link to <code>localhost</code>, so edit them if you use the dashboard from another device.</p></details>
+      <p>Yes, on the same local network. Use your computer's LAN address instead of <code>localhost</code>, for example <code>http://192.168.1.20:8096</code>. The dashboard links already use that address.</p></details>
     <details><summary>Should I open these ports to the internet?</summary>
       <p>Not directly. If you want access from outside, put a reverse proxy with HTTPS in front, or use a VPN into your home network.</p></details>
     <details><summary>Where do my files go?</summary>
-      <p>Downloads land in <code>downloads/</code> and finished, renamed files in <code>media/</code>. You can point both somewhere else, such as a large external disk, with the paths in <code>.env</code>.</p></details>
+      <p>Downloads land in <code>data/torrents/</code> and finished, renamed files in <code>data/media/</code>. Set <code>DATA_ROOT</code> in <code>.env</code> to use another disk. Keep both on the same one, so files don't take up space twice.</p></details>
     <details><summary>Is Emby free?</summary>
       <p>The server and basic playback are free. Some features, such as hardware transcoding and some of the TV apps, need an Emby Premiere subscription.</p></details>
   </div>
   <div lang="tr">
     <details><summary>Kurulum hata verdi, ne yapmalıyım?</summary>
-      <p><code>docker logs arr-setup</code> komutunu çalıştır. <code>!!</code> ile başlayan satırlarda hangi uygulamada ne hatası olduğu yazıyor. Sorunu giderdikten sonra <code>docker compose up -d</code> komutunu tekrar çalıştır; başarıyla tamamlanmış adımlar tekrarlanmıyor.</p></details>
+      <p><code>docker logs arr-setup</code> komutunu çalıştır. <code>!!</code> ile başlayan satırlarda hangi uygulamada ne hatası olduğu yazıyor. Sorunu giderdikten sonra kurulumu tekrar çalıştır; başarıyla tamamlanmış adımlar tekrarlanmıyor. <code>install.ps1 check</code> bütün bağlantıları test ediyor.</p></details>
     <details><summary>Kurulum sırasında qBittorrent'e giriş yapılamadı.</summary>
       <p>Büyük ihtimalle <code>config/qbittorrent</code> klasöründe, başka bir şifreyle yapılmış eski bir kurulumun ayarları duruyor. Ya o şifreyi <code>STACK_PASSWORD</code> olarak yaz ya da klasörü silip kurulumu baştan başlat.</p></details>
     <details><summary>Şifremi sonradan değiştirebilir miyim?</summary>
-      <p>Sonarr, Radarr, Lidarr, Prowlarr ve Bazarr, <code>STACK_PASSWORD</code> değerini değiştirdikten sonraki ilk <code>docker compose up -d</code> komutunda yeni şifreye geçiyor. qBittorrent, Emby ve Homarr ise eski şifreyle kalıyor. Bunlarda şifreyi önce uygulamanın kendi ayarlarından değiştir, sonra <code>.env</code> dosyasını güncelle.</p></details>
+      <p>Sonarr, Radarr, Lidarr, Prowlarr ve Bazarr, <code>STACK_PASSWORD</code> değerini değiştirdikten sonraki ilk kurulum çalıştırmasında yeni şifreye geçiyor. qBittorrent ve Emby ise eski şifreyle kalıyor. Bunlarda şifreyi önce uygulamanın kendi ayarlarından değiştir, sonra <code>.env</code> dosyasını güncelle.</p></details>
     <details><summary>Telefondan ya da başka bir bilgisayardan erişebilir miyim?</summary>
-      <p>Evet, aynı ev ağında olduğun sürece. <code>localhost</code> yerine bilgisayarının ev ağındaki IP adresini kullan, örneğin <code>http://192.168.1.20:8096</code>. Homarr'daki kartlar <code>localhost</code> adresine yönlendiriyor; paneli başka bir cihazdan kullanacaksan kartlardaki adresleri güncellemen gerekiyor.</p></details>
+      <p>Evet, aynı ev ağında olduğun sürece. <code>localhost</code> yerine bilgisayarının ev ağındaki IP adresini kullan, örneğin <code>http://192.168.1.20:8096</code>. Ana sayfadaki bağlantılar zaten bu adresi kullanıyor. Adım adım anlatım <a href="rehber.html#evag">rehberde</a>.</p></details>
     <details><summary>Bu portları internete açmalı mıyım?</summary>
       <p>Doğrudan açmamalısın. Dışarıdan erişmek istiyorsan önüne HTTPS destekli bir ters proxy koy ya da ev ağına VPN üzerinden bağlan.</p></details>
     <details><summary>Dosyalarım nerede duruyor?</summary>
-      <p>İndirilen dosyalar <code>downloads/</code> klasörüne, işlenip yeniden adlandırılanlar <code>media/</code> klasörüne gidiyor. İstersen <code>.env</code> dosyasındaki yolları değiştirerek ikisini de örneğin büyük bir harici diske taşıyabilirsin.</p></details>
+      <p>İndirilenler <code>data/torrents/</code>, yeniden adlandırılıp kütüphaneye girenler <code>data/media/</code> klasöründe. Başka bir disk için <code>.env</code> içindeki <code>DATA_ROOT</code> yolunu değiştir. İkisi aynı diskte kalmalı ki dosyalar iki kez yer kaplamasın.</p></details>
     <details><summary>Emby ücretsiz mi?</summary>
       <p>Sunucunun kendisi ve temel oynatma özellikleri ücretsiz. Donanım hızlandırmalı dönüştürme (transcoding) ve bazı TV uygulamaları gibi özellikler için Emby Premiere aboneliği gerekiyor.</p></details>
   </div>
@@ -384,9 +385,9 @@ docker compose up -d && docker logs -f arr-setup</code></pre>
 </div>
 <script>
   const services = [
-    ["Homarr", "homarr", 7575,
-     "The start page. One tile per app with an up/down status and a calendar of upcoming episodes and movies.",
-     "Ana panel. Her uygulamanın çalışıp çalışmadığını gösteren kartlar ve yaklaşan bölüm ve filmlerin takvimi burada."],
+    ["Homepage", "homepage", 7575,
+     "The start page. One tile per app with its status and live numbers, plus a calendar of upcoming episodes and movies.",
+     "Ana sayfa. Her uygulamanın durumunu ve güncel sayılarını gösteren kartlar, yaklaşan bölüm ve filmlerin takvimi burada."],
     ["Seerr", "jellyseerr", 5055,
      "A request page that looks like a streaming app. Family members sign in with their Emby account and ask for movies or shows.",
      "Dizi-film platformlarına benzeyen bir istek sayfası. Evdekiler Emby hesaplarıyla girip istedikleri filmi ya da diziyi talep ediyor."],
@@ -414,9 +415,15 @@ docker compose up -d && docker logs -f arr-setup</code></pre>
     ["Emby", "emby", 8096,
      "The media server. It shows your library with posters and plays it in the browser and in apps for TV, phone, and tablet.",
      "Medya sunucusu. Kütüphaneni afişleriyle listeliyor; tarayıcıdan ya da TV, telefon ve tablet uygulamalarından izlemeni sağlıyor."],
+    ["Recyclarr", "recyclarr", null,
+     "Keeps recommended quality profiles from the TRaSH Guides up to date in Sonarr and Radarr.",
+     "TRaSH Guides'ın önerdiği kalite profillerini Sonarr ve Radarr'da güncel tutuyor."],
     ["Watchtower", "watchtower", null,
-     "Updates this stack's containers every night at 04:30 and leaves other containers on your machine alone.",
-     "Bu stack'teki container'ları her gece 04:30'da güncelliyor, bilgisayarındaki diğer container'lara dokunmuyor."],
+     "Installs security rebuilds of this stack's containers every night at 04:30. New versions wait until you ask for them.",
+     "Bu stack'teki container'ların güvenlik güncellemelerini her gece 04:30'da alıyor. Yeni sürümler sen isteyene kadar bekliyor."],
+    ["Backup + watchdog", "docker", null,
+     "A nightly backup of all settings, and a restart plus phone notification when an app stops responding.",
+     "Bütün ayarların gece yedeği ve yanıt vermeyen uygulamayı yeniden başlatıp telefonuna bildirim gönderen takip."],
   ];
   document.getElementById("service-grid").innerHTML = services.map(([name, icon, port, en, tr]) => `
     <div class="card">

@@ -1,0 +1,30 @@
+# Added by the installer when VPN_PROVIDER and VPN_WIREGUARD_KEY are set in .env.
+# qBittorrent shares Gluetun's network: if the VPN drops, torrent traffic stops with it.
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3
+    container_name: gluetun
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      TZ: ${TZ}
+      VPN_SERVICE_PROVIDER: ${VPN_PROVIDER}
+      VPN_TYPE: wireguard
+      WIREGUARD_PRIVATE_KEY: ${VPN_WIREGUARD_KEY}
+      WIREGUARD_ADDRESSES: ${VPN_WIREGUARD_ADDRESS}
+      SERVER_COUNTRIES: ${VPN_COUNTRY}
+    ports:
+      - ${BIND_IP}:${QBITTORRENT_WEBUI_PORT}:${QBITTORRENT_WEBUI_PORT}
+    networks:
+      default:
+        aliases: [qbittorrent]  # the other apps keep using http://qbittorrent
+    restart: unless-stopped
+
+  qbittorrent:
+    network_mode: service:gluetun
+    ports: !reset []
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true

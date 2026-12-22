@@ -1,191 +1,369 @@
+# Start with install.ps1 (Windows) or install.sh (Linux/macOS): they fill in .env first.
+# Apps that keep a database are pinned to an exact version; helpers follow their major version.
 
-# apps whose config files arr-seed pre-writes; they must wait for it
+# everything waits for arr-seed: it creates the folders and pre-writes config files
 x-seeded: &seeded
   depends_on:
     arr-seed:
       condition: service_completed_successfully
+  restart: unless-stopped
 
-x-bootstrap: &bootstrap
+x-tool: &tool
   image: python:3-alpine
   env_file: .env
-  volumes:
+  volumes: &tool-volumes
     - ${CONFIG_ROOT}:/config
-    - ${DOWNLOADS_ROOT}:/downloads
+    - ${DATA_ROOT:?run install.ps1 or install.sh first}:/data
+    - ${BACKUP_DIR}:/archive
+    - recyclarr:/recyclarr
     - ./setup:/setup:ro
   restart: "no"
 
+x-lsio-env: &lsio-env
+  PUID: ${PUID}
+  PGID: ${PGID}
+  UMASK: "002"
+  TZ: ${TZ}
+
+# first boot migrations are slow on Windows bind mounts, hence the long start period
+x-health: &health
+  interval: 30s
+  timeout: 10s
+  retries: 5
+  start_period: 5m
+  start_interval: 5s
+
+# stopped for a moment during the nightly backup so databases are copied in a clean state
+x-backed-up: &backed-up
+  docker-volume-backup.stop-during-backup: "true"
+
 services:
+  # ---------------------------------------------------------------- setup helpers
   arr-seed:
-    <<: *bootstrap
+    <<: *tool
     container_name: arr-seed
     command: python /setup/bootstrap.py seed
 
   arr-setup:
-    <<: *bootstrap
+    <<: *tool
     container_name: arr-setup
     command: python /setup/bootstrap.py
     volumes:
       - ${CONFIG_ROOT}:/config
       - ./setup:/setup:ro
       - /var/run/docker.sock:/var/run/docker.sock  # removes arr-seed and itself when done
-    depends_on: [qbittorrent, sonarr, radarr, lidarr, prowlarr, flaresolverr, bazarr, emby, seerr, homarr]
+    depends_on: [qbittorrent, sonarr, radarr, lidarr, prowlarr, flaresolverr, bazarr, emby, seerr, recyclarr, homepage]
 
-  homarr:
-    image: ghcr.io/ajnart/homarr:latest
-    container_name: homarr
-    environment:
-      - TZ=${TZ}
-      - HOSTNAME=0.0.0.0  # Next.js binds to $HOSTNAME; the container id makes the localhost healthcheck fail
-    volumes:
-      - ${CONFIG_ROOT}/homarr/configs:/app/data/configs  # Homarr 0.x saves boards here
-      - ${CONFIG_ROOT}/homarr/icons:/app/public/icons
-      - ${CONFIG_ROOT}/homarr/data:/data  # users (DATABASE_URL=file:/data/db.sqlite)
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    ports:
-      - ${HOMARR_PORT}:7575
-    restart: unless-stopped
+  tools:  # docker compose run --rm tools python /setup/check.py
+    <<: *tool
+    profiles: [tools]
 
-  sonarr:
+  # ---------------------------------------------------------------- everyday apps
+  homepage:
     <<: *seeded
-    image: lscr.io/linuxserver/sonarr:latest
-    container_name: sonarr
+    image: ghcr.io/gethomepage/homepage:v1
+    container_name: homepage
     environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
+      TZ: ${TZ}
+      HOMEPAGE_ALLOWED_HOSTS: ${HOMELAB_HOST}:${HOMEPAGE_PORT},localhost:${HOMEPAGE_PORT},127.0.0.1:${HOMEPAGE_PORT},homepage:3000
     volumes:
-      - ${CONFIG_ROOT}/sonarr:/config
-      - ${MEDIA_TV_DIR}:/tv
-      - ${DOWNLOADS_ROOT}:/downloads
+      - ${CONFIG_ROOT}/homepage:/app/config
+      - ${DATA_ROOT}/media:/data:ro  # only for the free disk space widget
     ports:
-      - ${SONARR_PORT}:8989
-    restart: unless-stopped
-
-  radarr:
-    <<: *seeded
-    image: lscr.io/linuxserver/radarr:latest
-    container_name: radarr
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-    volumes:
-      - ${CONFIG_ROOT}/radarr:/config
-      - ${MEDIA_MOVIES_DIR}:/movies
-      - ${DOWNLOADS_ROOT}:/downloads
-    ports:
-      - ${RADARR_PORT}:7878
-    restart: unless-stopped
-
-  lidarr:
-    <<: *seeded
-    image: lscr.io/linuxserver/lidarr:latest
-    container_name: lidarr
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-    volumes:
-      - ${CONFIG_ROOT}/lidarr:/config
-      - ${MEDIA_MUSIC_DIR}:/music
-      - ${DOWNLOADS_ROOT}:/downloads
-    ports:
-      - ${LIDARR_PORT}:8686
-    restart: unless-stopped
-
-  prowlarr:
-    <<: *seeded
-    image: lscr.io/linuxserver/prowlarr:latest
-    container_name: prowlarr
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-    volumes:
-      - ${CONFIG_ROOT}/prowlarr:/config
-    ports:
-      - ${PROWLARR_PORT}:9696
-    restart: unless-stopped
-
-  flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:latest
-    container_name: flaresolverr
-    environment:
-      - TZ=${TZ}
-    restart: unless-stopped
-
-  bazarr:
-    <<: *seeded
-    image: lscr.io/linuxserver/bazarr:latest
-    container_name: bazarr
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-    volumes:
-      - ${CONFIG_ROOT}/bazarr:/config
-      - ${MEDIA_MOVIES_DIR}:/movies
-      - ${MEDIA_TV_DIR}:/tv
-    ports:
-      - ${BAZARR_PORT}:6767
-    restart: unless-stopped
-
-  qbittorrent:
-    <<: *seeded
-    image: lscr.io/linuxserver/qbittorrent:latest
-    container_name: qbittorrent
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-      - WEBUI_PORT=${QBITTORRENT_WEBUI_PORT}
-    volumes:
-      - ${CONFIG_ROOT}/qbittorrent:/config
-      - ${DOWNLOADS_ROOT}:/downloads
-    ports:
-      - ${QBITTORRENT_WEBUI_PORT}:${QBITTORRENT_WEBUI_PORT}
-      - ${QBITTORRENT_BT_PORT}:6881
-      - ${QBITTORRENT_BT_PORT}:6881/udp
-    restart: unless-stopped
-
-  emby:
-    image: lscr.io/linuxserver/emby:latest
-    container_name: emby
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-    volumes:
-      - ${CONFIG_ROOT}/emby:/config
-      - ${MEDIA_MOVIES_DIR}:/movies
-      - ${MEDIA_TV_DIR}:/tv
-      - ${MEDIA_MUSIC_DIR}:/music
-    ports:
-      - ${EMBY_HTTP_PORT}:8096
-    restart: unless-stopped
+      - ${BIND_IP}:${HOMEPAGE_PORT}:3000
 
   seerr:
-    image: ghcr.io/seerr-team/seerr:latest
+    <<: *seeded
+    image: ghcr.io/seerr-team/seerr:v3.5.2
     container_name: seerr
     init: true
     environment:
-      - TZ=${TZ}
+      TZ: ${TZ}
     volumes:
       - ${CONFIG_ROOT}/seerr:/app/config
     ports:
-      - ${SEERR_PORT}:5055
+      - ${BIND_IP}:${SEERR_PORT}:5055
+    labels: *backed-up
+    healthcheck:
+      <<: *health
+      test: wget -qO /dev/null http://127.0.0.1:5055/api/v1/status || exit 1
+
+  emby:
+    <<: *seeded
+    image: lscr.io/linuxserver/emby:4.10.3
+    container_name: emby
+    environment: *lsio-env
+    volumes:
+      - ${CONFIG_ROOT}/emby:/config
+      - ${DATA_ROOT}/media:/data/media
+    ports:
+      - ${BIND_IP}:${EMBY_HTTP_PORT}:8096
+    labels: *backed-up
+    healthcheck:
+      <<: *health
+      test: curl -fso /dev/null http://127.0.0.1:8096/System/Info/Public || exit 1
+
+  # ---------------------------------------------------------------- automation
+  # /data is one mount on purpose: hardlinks don't work across separate mounts, and
+  # without them every finished download takes up its space twice while it seeds
+  sonarr:
+    <<: *seeded
+    image: lscr.io/linuxserver/sonarr:4.0.20
+    container_name: sonarr
+    environment: *lsio-env
+    volumes:
+      - ${CONFIG_ROOT}/sonarr:/config
+      - ${DATA_ROOT}:/data
+    ports:
+      - ${BIND_IP}:${SONARR_PORT}:8989
+    labels: *backed-up
+    healthcheck:
+      <<: *health
+      test: curl -fso /dev/null http://127.0.0.1:8989/ping || exit 1
+
+  radarr:
+    <<: *seeded
+    image: lscr.io/linuxserver/radarr:7.0.3
+    container_name: radarr
+    environment: *lsio-env
+    volumes:
+      - ${CONFIG_ROOT}/radarr:/config
+      - ${DATA_ROOT}:/data
+    ports:
+      - ${BIND_IP}:${RADARR_PORT}:7878
+    labels: *backed-up
+    healthcheck:
+      <<: *health
+      test: curl -fso /dev/null http://127.0.0.1:7878/ping || exit 1
+
+  lidarr:
+    <<: *seeded
+    image: lscr.io/linuxserver/lidarr:3.1.6
+    container_name: lidarr
+    environment: *lsio-env
+    volumes:
+      - ${CONFIG_ROOT}/lidarr:/config
+      - ${DATA_ROOT}:/data
+    ports:
+      - ${BIND_IP}:${LIDARR_PORT}:8686
+    labels: *backed-up
+    healthcheck:
+      <<: *health
+      test: curl -fso /dev/null http://127.0.0.1:8686/ping || exit 1
+
+  prowlarr:
+    <<: *seeded
+    image: lscr.io/linuxserver/prowlarr:3.2.1
+    container_name: prowlarr
+    environment: *lsio-env
+    volumes:
+      - ${CONFIG_ROOT}/prowlarr:/config
+    ports:
+      - ${BIND_IP}:${PROWLARR_PORT}:9696
+    labels: *backed-up
+    healthcheck:
+      <<: *health
+      test: curl -fso /dev/null http://127.0.0.1:9696/ping || exit 1
+
+  flaresolverr:
+    <<: *seeded
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
+    container_name: flaresolverr
+    environment:
+      TZ: ${TZ}
+    healthcheck:
+      <<: *health
+      test: curl -fso /dev/null http://127.0.0.1:8191/health || exit 1
+
+  bazarr:
+    <<: *seeded
+    image: lscr.io/linuxserver/bazarr:1.6.3
+    container_name: bazarr
+    environment: *lsio-env
+    volumes:
+      - ${CONFIG_ROOT}/bazarr:/config
+      - ${DATA_ROOT}/media:/data/media
+    ports:
+      - ${BIND_IP}:${BAZARR_PORT}:6767
+    labels: *backed-up
+    healthcheck:
+      <<: *health
+      test: curl -fso /dev/null http://127.0.0.1:6767/ || exit 1
+
+  qbittorrent:  # docker-compose.vpn.yml moves this one behind the VPN
+    <<: *seeded
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    container_name: qbittorrent
+    environment:
+      <<: *lsio-env
+      WEBUI_PORT: ${QBITTORRENT_WEBUI_PORT}
+      TORRENTING_PORT: ${QBITTORRENT_BT_PORT}
+    volumes:
+      - ${CONFIG_ROOT}/qbittorrent:/config
+      - ${DATA_ROOT}/torrents:/data/torrents
+    ports:
+      - ${BIND_IP}:${QBITTORRENT_WEBUI_PORT}:${QBITTORRENT_WEBUI_PORT}
+      - ${QBITTORRENT_BT_PORT}:${QBITTORRENT_BT_PORT}
+      - ${QBITTORRENT_BT_PORT}:${QBITTORRENT_BT_PORT}/udp
+    labels: *backed-up
+    healthcheck:
+      <<: *health
+      test: curl -fso /dev/null http://127.0.0.1:${QBITTORRENT_WEBUI_PORT}/ || exit 1
+
+  recyclarr:  # keeps the TRaSH Guides quality profiles in Sonarr and Radarr up to date
+    <<: *seeded
+    image: ghcr.io/recyclarr/recyclarr:9
+    container_name: recyclarr
+    user: ${PUID}:${PGID}
+    environment:
+      TZ: ${TZ}
+      RECYCLARR_API_KEY: ${RECYCLARR_API_KEY}
+    volumes:
+      - recyclarr:/config  # a named volume: its Git checkout breaks on Windows folders
+      - ${CONFIG_ROOT}/recyclarr:/config/configs:ro  # recyclarr.yml, yours to edit
+
+  # ---------------------------------------------------------------- upkeep
+  watchdog:  # restarts unhealthy containers, warns when the disk fills up, feeds Homepage's system overview
+    <<: *tool
+    container_name: watchdog
+    command: python -u /setup/watchdog.py
+    volumes:
+      - ${DATA_ROOT}:/data:ro
+      - ${BACKUP_DIR}:/archive:ro
+      - ./setup:/setup:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  backup:  # 04:00, before Watchtower
+    image: offen/docker-volume-backup:v2
+    container_name: backup
+    environment:
+      TZ: ${TZ}
+      BACKUP_CRON_EXPRESSION: "0 4 * * *"
+      BACKUP_FILENAME: homelab-%Y-%m-%dT%H-%M-%S.tar.gz
+      BACKUP_PRUNING_PREFIX: homelab-
+      BACKUP_RETENTION_DAYS: ${BACKUP_KEEP_DAYS}
+      # things the apps can download or build again
+      BACKUP_EXCLUDE_REGEXP: '^/backup/config/(\.before-restore|[^/]+/([Ll]ogs|MediaCover|Backups|cache|transcoding-temp)(/|$$))'
+      NOTIFICATION_URLS: ${NOTIFY_URL}
+    volumes:
+      - ${CONFIG_ROOT}:/backup/config:ro
+      - ./.env:/backup/env:ro
+      - ${BACKUP_DIR}:/archive
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
 
   watchtower:
     image: nickfedor/watchtower:latest
     container_name: watchtower
     environment:
-      - TZ=${TZ}
-      - WATCHTOWER_NOTIFICATIONS=${WATCHTOWER_NOTIFICATIONS}
+      TZ: ${TZ}
+      WATCHTOWER_NOTIFICATION_URL: ${NOTIFY_URL}
+      WATCHTOWER_NOTIFICATION_REPORT: "true"
+      WATCHTOWER_NOTIFICATION_REPORT_SKIP_UNCHANGED: "true"
+      WATCHTOWER_NO_STARTUP_MESSAGE: "true"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    # only this stack's containers; without names it would update every container on the host
+    # Only this stack's containers; without names it would update every container on the host.
+    # Pinned apps get rebuilds of the same version (security fixes), never a new version.
     command: >-
       --cleanup --include-restarting --schedule "0 30 4 * * *"
-      homarr sonarr radarr lidarr prowlarr flaresolverr bazarr qbittorrent emby seerr watchtower
+      homepage sonarr radarr lidarr prowlarr flaresolverr bazarr qbittorrent emby seerr recyclarr
+      backup tailscale vaultwarden watchtower
     restart: unless-stopped
+
+  # ---------------------------------------------------------------- optional: reach home from outside
+  tailscale:
+    <<: *seeded
+    image: tailscale/tailscale:stable
+    container_name: tailscale
+    hostname: homelab
+    profiles: [remote]
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_AUTH_ONCE: "true"
+      TS_HOSTNAME: homelab
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_ROUTES: ${TS_ROUTES}  # this server's LAN address, so the same links work away from home
+      TS_SERVE_CONFIG: /serve/serve.json  # HTTPS for Vaultwarden
+    volumes:
+      - ${CONFIG_ROOT}/tailscale:/var/lib/tailscale
+      - ./setup/tailscale:/serve:ro
+
+  # ---------------------------------------------------------------- optional: passwords
+  vaultwarden:
+    <<: *seeded
+    image: vaultwarden/server:1.38.0
+    container_name: vaultwarden
+    profiles: [passwords]
+    environment:
+      TZ: ${TZ}
+      DOMAIN: ${VAULTWARDEN_URL}
+      SIGNUPS_ALLOWED: ${VAULTWARDEN_SIGNUPS}
+    volumes:
+      - ${CONFIG_ROOT}/vaultwarden:/data
+    ports:
+      - 127.0.0.1:${VAULTWARDEN_PORT}:80  # browsers need HTTPS for it; other devices go through Tailscale
+    labels: *backed-up
+
+  # ---------------------------------------------------------------- optional: photos
+  immich-server:
+    <<: *seeded
+    image: ghcr.io/immich-app/immich-server:v4.0.1
+    container_name: immich-server
+    profiles: [photos]
+    environment: &immich-env
+      TZ: ${TZ}
+      DB_HOSTNAME: immich-db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${IMMICH_DB_PASSWORD}
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: immich-redis
+      IMMICH_MACHINE_LEARNING_URL: http://immich-ml:3003
+    volumes:
+      - ${DATA_ROOT}/photos:/data
+      - immich-cache:/cache
+    ports:
+      - ${BIND_IP}:${IMMICH_PORT}:2283
+    depends_on:
+      arr-seed: {condition: service_completed_successfully}
+      immich-db: {condition: service_healthy}
+      immich-redis: {condition: service_started}
+
+  immich-ml:
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
+    container_name: immich-ml
+    profiles: [photos]
+    environment: *immich-env
+    volumes:
+      - immich-models:/cache
+    restart: unless-stopped
+
+  immich-redis:
+    image: docker.io/valkey/valkey:9
+    container_name: immich-redis
+    profiles: [photos]
+    healthcheck:
+      <<: *health
+      test: redis-cli ping | grep -q PONG || exit 1
+    restart: unless-stopped
+
+  immich-db:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    container_name: immich-db
+    profiles: [photos]
+    environment:
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - immich-db:/var/lib/postgresql/data  # a named volume: Postgres needs Linux file permissions
+    shm_size: 128mb
+    restart: unless-stopped
+
+volumes:
+  recyclarr:
+  immich-db:
+  immich-models:
+  immich-cache:
