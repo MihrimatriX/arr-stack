@@ -2,7 +2,7 @@
 # qBittorrent shares Gluetun's network: if the VPN drops, torrent traffic stops with it.
 services:
   gluetun:
-    image: qmcgaw/gluetun:v3
+    image: qmcgaw/gluetun:1243
     container_name: gluetun
     cap_add: [NET_ADMIN]
     devices:
