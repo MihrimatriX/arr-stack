@@ -90,6 +90,20 @@ services:
       - ${BIND_IP}:${AUTOLOGIN_PORT:-7576}:8000
     restart: unless-stopped
 
+  panel:  # the settings page; it only passes requests on to watchdog, see setup/panel.py
+    image: python:3-alpine
+    container_name: panel
+    command: python -u /setup/panel.py
+    environment:
+      STACK_PASSWORD: ${STACK_PASSWORD}
+      HOMELAB_HOST: ${HOMELAB_HOST}
+      UI_LANGUAGE: ${UI_LANGUAGE}
+    volumes:
+      - ./setup:/setup:ro
+    ports:
+      - ${BIND_IP}:${PANEL_PORT:-7577}:8000
+    restart: unless-stopped
+
   seerr:
     <<: *seeded
     image: ghcr.io/seerr-team/seerr:v3.5.2
@@ -250,6 +264,7 @@ services:
       - ${DATA_ROOT}:/data:ro
       - ${BACKUP_DIR}:/archive:ro
       - ./setup:/setup:ro
+      - .:/project  # .env, for the settings page
       - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
 

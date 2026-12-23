@@ -118,6 +118,13 @@ def tiles():
     yield FAIL if bad else OK, f"{label}: {len(pages) - len(bad)} / {len(pages)}" + (f" - {', '.join(bad)}" if bad else "")
 
 
+def panel():
+    base = "http://panel:8000"
+    b.call("POST", base + "/login", {"password": b.PASS})  # the cookie goes along with the next call
+    ready = "values" in b.call("GET", base + "/api/state")
+    yield OK if ready else FAIL, t("Ayarlar sayfası", "Settings page")
+
+
 def hardlinks():
     name = f".linktest-{uuid.uuid4().hex}"
     src, dst = f"/data/torrents/{name}", f"/data/media/{name}"
@@ -143,7 +150,8 @@ def run(name, fn):
 
 def main():
     checks = [*((a.title(), lambda a=a: arr(a)) for a in b.ARRS), ("Prowlarr", prowlarr), ("Bazarr", bazarr),
-              ("Emby", emby), ("Seerr", seerr), ("Homepage", homepage), ("watchdog", system), ("LAN", lan), ("Homepage", tiles), ("Hardlink", hardlinks)]
+              ("Emby", emby), ("Seerr", seerr), ("Homepage", homepage), ("watchdog", system), ("LAN", lan), ("Homepage", tiles),
+              ("Panel", panel), ("Hardlink", hardlinks)]
     if "photos" in b.PROFILES:
         checks.append(("Immich", immich))
     with ThreadPoolExecutor(len(checks)) as pool:

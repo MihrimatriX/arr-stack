@@ -1,10 +1,11 @@
 """Restarts containers that Docker marks unhealthy and sends a phone notification about it.
 Also warns when the media disk is almost full. Docker itself only restarts containers that crash.
-Port 8000 (inside the stack only) answers with the state of the whole system; Homepage shows it."""
-import glob, json, os, shutil, socket, threading, time, urllib.parse, urllib.request
+Port 8000 (inside the stack only) answers with the state of the whole system; Homepage shows it.
+The settings page uses the same port, see control.py."""
+import glob, hmac, json, os, shutil, socket, threading, time, urllib.parse, urllib.request
 from collections import defaultdict
-from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from dockerapi import docker
 
 TR = os.environ.get("UI_LANGUAGE", "tr") == "tr"
 TOPIC, SERVER = os.environ.get("NTFY_TOPIC", ""), os.environ.get("NTFY_SERVER") or "https://ntfy.sh"
@@ -24,23 +25,6 @@ def notify(message, title="Homelab"):
         urllib.request.urlopen(urllib.request.Request(SERVER, body, {"Content-Type": "application/json"}), timeout=15).close()
     except OSError as e:
         print(f"ntfy: {e}", flush=True)
-
-
-class Docker(HTTPConnection):
-    def connect(self):
-        self.sock = socket.socket(socket.AF_UNIX)
-        self.sock.settimeout(60)
-        self.sock.connect("/var/run/docker.sock")
-
-
-def docker(method, path):
-    conn = Docker("localhost")
-    try:
-        conn.request(method, path)
-        raw = conn.getresponse().read()
-        return json.loads(raw) if raw[:1] in (b"{", b"[") else None
-    finally:
-        conn.close()
 
 
 def containers(everything=False, **filters):
@@ -87,16 +71,28 @@ def status(project, last_restart):
 
 
 def serve(project, last_restart):
+    import control  # not at the top: check.py uses notify() from this file and has no need for the rest
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             try:
-                code, body = 200, status(project, last_restart)
+                if self.path.startswith("/control"):
+                    token = self.headers.get("X-Token", "").encode()
+                    if hmac.compare_digest(token, os.environ["STACK_PASSWORD"].encode()):
+                        body = self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 65536))
+                        code, body = control.handle(self.command, self.path, body)
+                    else:
+                        code, body = 403, {"error": "token"}
+                else:
+                    code, body = 200, status(project, last_restart)
             except (OSError, ValueError, TypeError) as e:
                 code, body = 503, {"error": str(e)}
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps(body).encode())
+
+        do_POST = do_GET
 
         def log_message(self, *args):
             pass

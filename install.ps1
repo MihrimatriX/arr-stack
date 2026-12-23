@@ -61,7 +61,7 @@ function Read-Env {
 }
 
 function Get-Ports($Settings) {
-    $names = 'HOMEPAGE_PORT', 'AUTOLOGIN_PORT', 'SEERR_PORT', 'EMBY_HTTP_PORT', 'SONARR_PORT', 'RADARR_PORT', 'LIDARR_PORT', 'PROWLARR_PORT', 'BAZARR_PORT', 'QBITTORRENT_WEBUI_PORT', 'QBITTORRENT_BT_PORT'
+    $names = 'HOMEPAGE_PORT', 'AUTOLOGIN_PORT', 'PANEL_PORT', 'SEERR_PORT', 'EMBY_HTTP_PORT', 'SONARR_PORT', 'RADARR_PORT', 'LIDARR_PORT', 'PROWLARR_PORT', 'BAZARR_PORT', 'QBITTORRENT_WEBUI_PORT', 'QBITTORRENT_BT_PORT'
     if ($Settings.ENABLE_IMMICH -eq 'true') { $names += 'IMMICH_PORT' }
     if ($Settings.ENABLE_VAULTWARDEN -eq 'true') { $names += 'VAULTWARDEN_PORT' }
     foreach ($n in $names) { [pscustomobject]@{ Name = $n; Port = [int]$Settings[$n] } }

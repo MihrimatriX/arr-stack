@@ -51,7 +51,7 @@ The installer creates `.env` with a random password, starts the apps, and prints
 
 On Windows it also adds a startup shortcut for Docker Desktop and, if needed, a firewall rule so other devices at home can connect. Add `-SkipSystem` to leave Windows settings alone.
 
-To change something, edit `.env` and run the installer again. It is safe to run at any time.
+To change something, open the **Settings** tile on Homepage. The page asks for your password once per browser, also when the apps don't. Editing `.env` and running the installer again does the same thing, and is safe at any time.
 
 ## Services
 
@@ -69,9 +69,10 @@ To change something, edit `.env` and run the installer again. It is safe to run 
 | [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) | Gets Prowlarr past Cloudflare checks on some indexers | internal |
 | [Recyclarr](https://recyclarr.dev/) | Keeps good quality profiles in Sonarr and Radarr | internal |
 | autologin | Opens Emby and Seerr from Homepage already signed in | 7576 |
+| panel | Settings page: password, folders, languages, VPN, optional apps, backup and test buttons | 7577 |
 | watchdog, [backup](https://github.com/offen/docker-volume-backup), [Watchtower](https://github.com/nicholas-fedor/watchtower) | Restart broken apps, nightly backup, security updates | none |
 
-Off until you switch them on in `.env`:
+Off until you switch them on, on the Settings page or in `.env`:
 
 | Service | What it does | Switch |
 |---|---|---|
@@ -94,6 +95,8 @@ On Linux and macOS use `./install.sh` instead of `.\install.ps1`.
 
 ## Settings in `.env`
 
+The Settings page changes these too, except `STACK_USER`, `CONFIG_ROOT`, `BIND_IP`, and the ports.
+
 | Variable | Meaning |
 |---|---|
 | `STACK_USER`, `STACK_PASSWORD` | One login for all web UIs |
@@ -110,7 +113,9 @@ On Linux and macOS use `./install.sh` instead of `.\install.ps1`.
 | `BIND_IP` | `0.0.0.0` opens the apps to your home network, `127.0.0.1` keeps them on this machine |
 | `HOMELAB_HOST` | Address used in dashboard links. Filled in with the machine's LAN address |
 
-Changing `STACK_PASSWORD` later updates Sonarr, Radarr, Lidarr, Prowlarr, and Bazarr. Change it by hand in qBittorrent, Emby, and Immich before you run the installer again.
+Change the password on the Settings page: it updates every app except Immich, where you change it yourself. If you edit `STACK_PASSWORD` in `.env` instead, change it by hand in qBittorrent and Emby too before you run the installer again.
+
+When the apps don't start with the new settings, the page puts the previous ones back. They also stay in `.env.old-panel`.
 
 ## Folders
 
@@ -135,7 +140,7 @@ arr-stack/
 
 **Backups** cover `config/` and `.env`, which includes your passwords. Movies, shows, and Immich photos are not included.
 
-**Security.** The apps are reachable from your home network. Homepage has no login of its own, and with `AUTO_LOGIN=true` the apps don't ask for one at home either: anyone on your Wi-Fi can change settings and delete files. Set `AUTO_LOGIN=false` and run the installer again if you don't want that. Don't forward these ports on your router; use Tailscale instead. The setup, backup, update, and watchdog containers can control Docker on the host.
+**Security.** The apps are reachable from your home network. Homepage has no login of its own, and with `AUTO_LOGIN=true` the apps don't ask for one at home either: anyone on your Wi-Fi can change settings and delete files. Turn that off on the Settings page (`AUTO_LOGIN=false`) if you don't want it. The Settings page itself always asks for the password. Don't forward these ports on your router; use Tailscale instead. The setup, backup, update, and watchdog containers can control Docker on the host.
 
 **Your own changes.** The quality profiles are in `config/recyclarr/recyclarr.yml` and the dashboard in `config/homepage/`. Setup rewrites those files on each run until you delete their first line.
 

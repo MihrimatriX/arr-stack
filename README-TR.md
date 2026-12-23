@@ -43,7 +43,7 @@ Kurulum, rastgele bir şifreyle `.env` dosyasını oluşturuyor, uygulamaları b
 
 Windows'ta ayrıca Docker Desktop için bir başlangıç kısayolu ve gerekiyorsa evdeki diğer cihazların bağlanabilmesi için bir güvenlik duvarı izni ekliyor. Windows ayarlarına dokunmasını istemiyorsan komutun sonuna `-SkipSystem` ekle.
 
-Bir ayarı değiştirmek için `.env` dosyasını düzenleyip kurulumu tekrar çalıştır. İstediğin zaman güvenle çalıştırabilirsin.
+Bir ayarı değiştirmek için ana sayfadaki **Ayarlar** kartını aç. Uygulamalar şifre sormasa da bu sayfa her tarayıcıda bir kez soruyor. `.env` dosyasını düzenleyip kurulumu tekrar çalıştırmak da aynı işi görüyor ve her zaman güvenli.
 
 ## Servisler
 
@@ -61,9 +61,10 @@ Bir ayarı değiştirmek için `.env` dosyasını düzenleyip kurulumu tekrar ç
 | [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) | Bazı indexer'lardaki Cloudflare korumasını aşıyor | dahili |
 | [Recyclarr](https://recyclarr.dev/) | Sonarr ve Radarr'da iyi kalite profillerini güncel tutuyor | dahili |
 | autologin | Emby ve Seerr'i ana sayfadan oturum açılmış halde açıyor | 7576 |
+| panel | Ayarlar sayfası: şifre, klasörler, diller, VPN, isteğe bağlı uygulamalar, yedek ve test düğmeleri | 7577 |
 | watchdog, [backup](https://github.com/offen/docker-volume-backup), [Watchtower](https://github.com/nicholas-fedor/watchtower) | Bozulan uygulamayı yeniden başlatma, gece yedeği, güvenlik güncellemeleri | yok |
 
-`.env` içinde açana kadar kapalı olanlar:
+Ayarlar sayfasından ya da `.env` içinde açana kadar kapalı olanlar:
 
 | Servis | Görevi | Nasıl açılıyor? |
 |---|---|---|
@@ -86,6 +87,8 @@ Linux ve macOS'ta `.\install.ps1` yerine `./install.sh` yaz.
 
 ## `.env` ayarları
 
+`STACK_USER`, `CONFIG_ROOT`, `BIND_IP` ve portlar dışındakileri Ayarlar sayfasından da değiştirebilirsin.
+
 | Değişken | Ne işe yarıyor |
 |---|---|
 | `STACK_USER`, `STACK_PASSWORD` | Bütün web arayüzleri için ortak kullanıcı adı ve şifre |
@@ -102,7 +105,9 @@ Linux ve macOS'ta `.\install.ps1` yerine `./install.sh` yaz.
 | `BIND_IP` | `0.0.0.0` uygulamaları ev ağına açıyor, `127.0.0.1` yalnızca bu bilgisayarda bırakıyor |
 | `HOMELAB_HOST` | Ana sayfadaki bağlantılarda kullanılan adres. Bilgisayarın ev ağındaki adresiyle dolduruluyor |
 
-`STACK_PASSWORD` değerini sonradan değiştirirsen Sonarr, Radarr, Lidarr, Prowlarr ve Bazarr yeni şifreye geçiyor. qBittorrent, Emby ve Immich'te ise kurulumu tekrar çalıştırmadan önce şifreyi kendin değiştirmen gerekiyor.
+Şifreyi Ayarlar sayfasından değiştir: Immich dışındaki bütün uygulamalarda birlikte değişiyor, Immich'te kendin değiştirmen gerekiyor. `STACK_PASSWORD` değerini `.env` içinde elle değiştirirsen, kurulumu tekrar çalıştırmadan önce qBittorrent ve Emby'de de kendin değiştir.
+
+Uygulamalar yeni ayarlarla açılmazsa sayfa önceki ayarlara dönüyor. Önceki ayarlar `.env.old-panel` dosyasında da duruyor.
 
 ## Klasör yapısı
 
@@ -127,7 +132,7 @@ arr-stack/
 
 **Yedekler** `config/` klasörünü ve `.env` dosyasını kapsıyor, dolayısıyla şifrelerini de içeriyor. Filmler, diziler ve Immich fotoğrafları yedeğe dahil değil.
 
-**Güvenlik.** Uygulamalara ev ağından erişilebiliyor. Homepage'in kendi girişi yok ve `AUTO_LOGIN=true` iken uygulamalar da ev ağında şifre sormuyor: Wi-Fi'ına bağlanan herkes ayarları değiştirebilir, dosya silebilir. Bunu istemiyorsan `AUTO_LOGIN=false` yapıp kurulumu tekrar çalıştır. Bu portları modemden dışarı yönlendirme, onun yerine Tailscale kullan. Kurulum, yedek, güncelleme ve watchdog container'ları bilgisayardaki Docker'ı yönetebiliyor.
+**Güvenlik.** Uygulamalara ev ağından erişilebiliyor. Homepage'in kendi girişi yok ve `AUTO_LOGIN=true` iken uygulamalar da ev ağında şifre sormuyor: Wi-Fi'ına bağlanan herkes ayarları değiştirebilir, dosya silebilir. Bunu istemiyorsan Ayarlar sayfasından kapat (`AUTO_LOGIN=false`). Ayarlar sayfasının kendisi her zaman şifre soruyor. Bu portları modemden dışarı yönlendirme, onun yerine Tailscale kullan. Kurulum, yedek, güncelleme ve watchdog container'ları bilgisayardaki Docker'ı yönetebiliyor.
 
 **Kendi değişikliklerin.** Kalite profilleri `config/recyclarr/recyclarr.yml`, ana sayfa ise `config/homepage/` içinde. Kurulum bu dosyaları her çalışmada yeniden yazıyor; ilk satırlarını silersen bir daha dokunmuyor.
 

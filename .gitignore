@@ -7,3 +7,4 @@ data/*
 backups/*
 !backups/.gitkeep
 .env.old-*
+.env.new

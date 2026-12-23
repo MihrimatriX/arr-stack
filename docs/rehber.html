@@ -162,7 +162,7 @@
     <li><b>Adresi bu sayfanın üstündeki kutuya yaz</b>
       <p>Yalnızca IP kısmını yaz, ör. <code>192.168.1.20</code>.</p></li>
   </ol>
-  <p class="note">Bir ayarı değiştirmek için <code>.env</code> dosyasını düzenle ve aynı komutu yeniden çalıştır. Tekrar çalıştırmak güvenlidir, tamamlanmış adımları atlar. Şifre bunun istisnası: qBittorrent ve Emby'deki şifreyi ayrıca kendi ekranlarından değiştirmen gerekir.</p>
+  <p class="note">Bir ayarı, şifreni de, ana sayfadaki <b>Ayarlar</b> kartından değiştirirsin. Bu sayfa her tarayıcıda bir kez şifreni sorar. Dosyayla çalışmayı seversen <code>.env</code> dosyasını düzenleyip aynı komutu yeniden çalıştırmak da olur; yalnız şifreyi oradan değiştirirsen qBittorrent ve Emby'de de kendin değiştirmen gerekir.</p>
 </section>
 
 <section id="adresler">
@@ -173,6 +173,7 @@
     <thead><tr><th>Uygulama</th><th>Ne için açarsın?</th><th>Kim kullanır?</th><th>Adres</th></tr></thead>
     <tbody>
       <tr><th>Homepage</th><td>Panelin: tüm uygulamalar, sistemin durumu, yayın takvimi</td><td>Herkes</td><td><a class="mono" data-port="7575"></a></td></tr>
+      <tr><th>Ayarlar</th><td>Şifre, klasörler, diller, VPN, isteğe bağlı uygulamalar</td><td>Sen</td><td><a class="mono" data-port="7577"></a></td></tr>
       <tr><th>Emby</th><td>İzlemek ve dinlemek</td><td>Herkes</td><td><a class="mono" data-port="8096"></a></td></tr>
       <tr><th>Seerr</th><td>Yeni film veya dizi istemek</td><td>Herkes</td><td><a class="mono" data-port="5055"></a></td></tr>
       <tr><th>Sonarr</th><td>Dizileri yönetmek</td><td>Sen</td><td><a class="mono" data-port="8989"></a></td></tr>
@@ -214,7 +215,7 @@
     <li>Windows'ta ağ türünü "Ortak"tan "Özel"e değiştirdiysen Docker'ın eski izni geçersiz kalabilir. Kurulum komutunu yeniden çalıştır, eksik izni ekler.</li>
     <li>Modemde "AP isolation" veya "istemci yalıtımı" açıksa kapat.</li>
   </ul>
-  <p class="note">Homepage'de şifre yoktur: ev ağındaki herkes uygulama listesini ve takvimi görebilir. Uygulamalar da ev ağında şifre sormaz, yani Wi-Fi'ına bağlanan herkes ayarları değiştirebilir. Şifre sorsunlar istersen <code>.env</code> içinde <code>AUTO_LOGIN=false</code> yap ve kurulum komutunu yeniden çalıştır.</p>
+  <p class="note">Homepage'de şifre yoktur: ev ağındaki herkes uygulama listesini ve takvimi görebilir. Uygulamalar da ev ağında şifre sormaz, yani Wi-Fi'ına bağlanan herkes ayarları değiştirebilir. Şifre sorsunlar istersen Ayarlar sayfasında "Uygulamalar şifre sormadan açılsın" seçeneğini kapat. O sayfanın kendisi her zaman şifre sorar.</p>
 </section>
 
 <section id="disari">
@@ -223,8 +224,8 @@
   <ol class="steps">
     <li><b>Hesap aç ve anahtar al</b>
       <p><a href="https://login.tailscale.com/admin/settings/keys">Tailscale &gt; Settings &gt; Keys</a> sayfasında "Generate auth key" de ve <code>tskey-</code> ile başlayan anahtarı kopyala.</p></li>
-    <li><b>Anahtarı <code>.env</code> dosyasına yaz, kurulumu yeniden çalıştır</b>
-      <pre><code>TS_AUTHKEY=tskey-...</code></pre></li>
+    <li><b>Anahtarı Ayarlar sayfasına yapıştır</b>
+      <p>"Tailscale anahtarı" kutusuna yapıştır, kaydet.</p></li>
     <li><b>Yönlendirmeyi onayla</b>
       <p><a href="https://login.tailscale.com/admin/machines">Machines</a> sayfasında <code>homelab</code> cihazını aç. "Subnets" bölümünde Review de, sunucunun adresini işaretle ve kaydet. Bu onay olmadan ev adresleri dışarıda açılmaz. Aynı cihazın menüsünden "Disable key expiry" seç, yoksa bağlantı birkaç ay sonra kopar.</p></li>
     <li><b>Telefona Tailscale'i kur</b>
@@ -236,17 +237,14 @@
 <section id="vpn">
   <h2>İndirmeler için VPN</h2>
   <p class="lead">İsteğe bağlı. Yalnızca qBittorrent'in trafiği VPN'den geçer, Emby ve diğerleri normal hızında kalır. VPN koparsa indirme de durur, trafik açıktan akmaz.</p>
-  <p>WireGuard destekleyen bir VPN aboneliği gerekir. Sağlayıcının panelinden WireGuard anahtarını al ve <code>.env</code> dosyasını doldur:</p>
-  <pre><code>VPN_PROVIDER=protonvpn
-VPN_WIREGUARD_KEY=...
-VPN_COUNTRY=Netherlands</code></pre>
-  <p>Sağlayıcının yazılışı ve adres (<code>VPN_WIREGUARD_ADDRESS</code>) isteyip istemediği <a href="https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers">Gluetun belgelerinde</a> yazıyor. Kurulum komutunu yeniden çalıştırdıktan sonra çıkış adresini kontrol et. Evdekinden farklı bir IP görmelisin:</p>
+  <p>WireGuard destekleyen bir VPN aboneliği gerekir. Sağlayıcının panelinden WireGuard anahtarını al. Ayarlar sayfasında VPN sağlayıcısını (ör. <code>protonvpn</code>), anahtarı ve ülkeyi (ör. <code>Netherlands</code>) doldurup kaydet.</p>
+  <p>Sağlayıcının yazılışı ve WireGuard adresi isteyip istemediği <a href="https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers">Gluetun belgelerinde</a> yazıyor. Kaydettikten sonra çıkış adresini kontrol et. Evdekinden farklı bir IP görmelisin:</p>
   <pre><code>docker exec gluetun wget -qO- https://ipinfo.io/ip</code></pre>
 </section>
 
 <section id="ek">
   <h2>Fotoğraf ve şifre kasası</h2>
-  <p class="lead">İkisi de kapalı gelir. <code>.env</code> içinde açıp kurulum komutunu yeniden çalıştırırsın.</p>
+  <p class="lead">İkisi de kapalı gelir. Ayarlar sayfasındaki "İsteğe bağlı uygulamalar" bölümünden açarsın.</p>
   <div class="two">
     <div>
       <h3>Immich: Google Fotoğraflar yerine</h3>
@@ -296,7 +294,7 @@ VAULTWARDEN_URL=https://homelab.AĞ-ADIN.ts.net</code></pre>
   </div>
 
   <h3>Telefona bildirim</h3>
-  <p><a href="https://ntfy.sh/">ntfy</a> uygulamasını kur ve <code>.env</code> içindeki <code>NTFY_TOPIC</code> adına abone ol. Bu adı kimseyle paylaşma, bilen herkes bildirimleri okuyabilir. İstemiyorsan <code>NTFY_TOPIC=off</code> yaz.</p>
+  <p><a href="https://ntfy.sh/">ntfy</a> uygulamasını kur ve Ayarlar sayfasındaki "Bildirim konusu" adına abone ol. Bu adı kimseyle paylaşma, bilen herkes bildirimleri okuyabilir. İstemiyorsan oraya <code>off</code> yaz.</p>
 
   <h3>Elle çalıştırabileceğin komutlar</h3>
   <p>Linux'ta <code>.\install.ps1</code> yerine <code>./install.sh</code> yaz.</p>
@@ -310,7 +308,7 @@ VAULTWARDEN_URL=https://homelab.AĞ-ADIN.ts.net</code></pre>
     </tbody>
   </table>
   </div>
-  <p class="note"><b>Yedek aynı diskte durursa disk bozulunca o da gider.</b> <code>.env</code> içindeki <code>BACKUP_DIR</code> yolunu harici bir diske çevir. Film ve diziler yedeklenmez, gerekirse yeniden indirilir. Yedek dosyasında şifrelerin de bulunur, herkese açık bir yere koyma.</p>
+  <p class="note"><b>Yedek aynı diskte durursa disk bozulunca o da gider.</b> Ayarlar sayfasındaki "Yedek klasörü" yolunu harici bir diske çevir. Film ve diziler yedeklenmez, gerekirse yeniden indirilir. Yedek dosyasında şifrelerin de bulunur, herkese açık bir yere koyma.</p>
 </section>
 
 <section id="makine">
@@ -362,7 +360,7 @@ VAULTWARDEN_URL=https://homelab.AĞ-ADIN.ts.net</code></pre>
   </details>
   <details>
     <summary>Kontrol, eklenemeyen indexer olduğunu söylüyor</summary>
-    <p>O site kapalı, engelli veya yavaş demektir. Diğerleri çalıştığı sürece sorun değil. Listeyi <code>.env</code> içindeki <code>PROWLARR_INDEXERS</code> satırından değiştirebilirsin.</p>
+    <p>O site kapalı, engelli veya yavaş demektir. Diğerleri çalıştığı sürece sorun değil. Yeni bir siteyi Ayarlar sayfasındaki "Arama siteleri" kutusundan ekleyebilir, istemediğini Prowlarr'dan silebilirsin.</p>
   </details>
   <details>
     <summary>Bilgisayarı yeniden başlattım, hiçbir şey açılmıyor</summary>

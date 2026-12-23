@@ -2,6 +2,7 @@
 
 `bootstrap.py seed` runs before the apps start and pre-writes their config files (API keys,
 qBittorrent login, Bazarr links). `bootstrap.py` (no arg) runs after and wires everything via APIs.
+`bootstrap.py password` moves the apps from STACK_PASSWORD to NEW_PASSWORD; the settings page uses it.
 """
 import base64, contextlib, hashlib, http.cookiejar, json, os, re, socket, sys, time
 import urllib.error, urllib.parse, urllib.request
@@ -10,7 +11,8 @@ from http.client import HTTPConnection
 
 E = os.environ
 USER, PASS = E["STACK_USER"], E["STACK_PASSWORD"]
-E.setdefault("AUTOLOGIN_PORT", "7576")  # an .env from before this setting existed
+E.setdefault("AUTOLOGIN_PORT", "7576")  # an .env from before these settings existed
+E.setdefault("PANEL_PORT", "7577")
 QPORT = int(E["QBITTORRENT_WEBUI_PORT"])
 QBIT = f"http://qbittorrent:{QPORT}"
 ARRS = {  # app: (internal port, api version, root folder, qBittorrent category)
@@ -318,12 +320,15 @@ def bazarr():
              + [("settings-subf2m-user_agent", "Mozilla/5.0")])
     # Bazarr md5-hashes the plain value on save; resent every run so a changed STACK_PASSWORD propagates
     post([("settings-auth-type", "null" if AUTO_LOGIN else "form"), ("settings-auth-username", USER), ("settings-auth-password", PASS)])
-    if not call("GET", base + "/system/languages/profiles", headers=h):
+    profiles = call("GET", base + "/system/languages/profiles", headers=h)
+    codes = [i["language"] for i in profiles[0]["items"]] if profiles else []
+    ours = bool(profiles) and profiles[0]["name"] == "+".join(codes)  # still the one from below, not edited by hand
+    if not profiles or (ours and codes != SUB_LANGS):
         items = [{"id": i, "language": lang, "hi": "False", "forced": "False", "audio_exclude": "False",
                   "audio_only_include": "False"} for i, lang in enumerate(SUB_LANGS, 1)]
-        profile = {"profileId": 1, "name": "+".join(SUB_LANGS), "cutoff": 1, "items": items,
+        profile = {"profileId": profiles[0]["profileId"] if profiles else 1, "name": "+".join(SUB_LANGS), "cutoff": 1, "items": items,
                    "mustContain": [], "mustNotContain": [], "originalFormat": False, "tag": None}
-        post([*(("languages-enabled", lang) for lang in SUB_LANGS), ("languages-profiles", json.dumps([profile])),
+        post([*(("languages-enabled", lang) for lang in SUB_LANGS), ("languages-profiles", json.dumps([profile, *profiles[1:]])),
               *((f"settings-general-{k}_default_{f}", v) for k in ("serie", "movie")
                 for f, v in (("enabled", "true"), ("profile", "1")))])
 
@@ -431,7 +436,9 @@ def homepage_config(keys, emby_key=None):
     # a system overview from watchdog.py: everything that runs, also what has no page of its own
     overview = lambda icon, desc, **widget: {"icon": icon, "description": desc, "widget": {
         "type": "customapi", "url": "http://watchdog:8000", "refreshInterval": 30000, **widget}}
-    system = [{t("Genel durum", "Overview"): overview("mdi-server", t("Dakikada bir kontrol edilir", "Checked every minute"), display="list", mappings=[
+    system = [{t("Ayarlar", "Settings"): {"icon": "mdi-tune", "href": link("PANEL_PORT"), "siteMonitor": "http://panel:8000",
+                  "description": t("Şifre, klasörler, yedek, isteğe bağlı uygulamalar", "Password, folders, backup, optional apps")}},
+              {t("Genel durum", "Overview"): overview("mdi-server", t("Dakikada bir kontrol edilir", "Checked every minute"), display="list", mappings=[
                   {"field": "running", "label": t("Çalışan", "Running")},
                   {"field": "problems", "label": t("Sorunlu", "Problems")},
                   {"field": "restart", "label": t("Son yeniden başlatma", "Last restart")},
@@ -461,6 +468,50 @@ def homepage():
     call("GET", "http://homepage:3000/api/revalidate")  # it keeps showing the old page otherwise
 
 
+def change_password(new):
+    """Sonarr, Radarr, Lidarr, Prowlarr and Bazarr take STACK_PASSWORD over on every run; the rest is done here.
+    Safe to repeat when it stopped halfway."""
+    def emby_password():
+        client = 'MediaBrowser Client="arr-setup", Device="arr-setup", DeviceId="arr-setup", Version="1"'
+        def login(pw):
+            return call("POST", EMBY + "/Users/AuthenticateByName", {"Username": USER, "Pw": pw}, {"X-Emby-Authorization": client})
+        try:
+            me = login(PASS)
+        except RuntimeError:
+            return login(new)  # already changed; raises when neither works
+        h = {"X-Emby-Authorization": f'{client}, Token="{me["AccessToken"]}"'}
+        call("POST", f"{EMBY}/Users/{me['User']['Id']}/Password", {"Id": me["User"]["Id"], "NewPw": new}, h)
+        login(new)
+
+    def qbittorrent_password():
+        for pw in (PASS, new):
+            with contextlib.suppress(RuntimeError):
+                if call("POST", QBIT + "/api/v2/auth/login", {"username": USER, "password": pw}, form=True) != "Fails.":
+                    break
+        call("POST", QBIT + "/api/v2/app/setPreferences", {"json": json.dumps({"web_ui_password": new})}, form=True)
+        for app, (port, ver, *_) in ARRS.items():  # they sign in to qBittorrent
+            base, h = f"http://{app}:{port}/api/{ver}/downloadclient", {"X-Api-Key": apikey(app)}
+            for dc in call("GET", base, headers=h):
+                if dc["implementation"] == "QBittorrent":
+                    call("PUT", f"{base}/{dc['id']}", set_fields(dc, {"username": USER, "password": new}), h)
+
+    def seerr_password():  # only when the admin has a password next to the Emby login
+        url, h = "http://seerr:5055/api/v1/user/1/settings/password", {"X-Api-Key": seerr_key()}
+        if call("GET", url, headers=h)["hasPassword"]:
+            with contextlib.suppress(RuntimeError):  # already changed
+                call("POST", url, {"currentPassword": PASS, "newPassword": new}, h)
+
+    failed = []
+    for name, fn in (("Emby", emby_password), ("qBittorrent", qbittorrent_password), ("Seerr", seerr_password)):
+        try:
+            fn()
+            print(f"-> {name}: ok", flush=True)
+        except Exception as e:
+            print(f"!! {name}: {e}", flush=True)
+            failed.append(name)
+    sys.exit(1 if failed else 0)
+
+
 def remove_containers(*names):
     """Delete finished one-shot containers so they don't linger in Docker Desktop."""
     class Docker(HTTPConnection):
@@ -477,6 +528,8 @@ def remove_containers(*names):
 def main():
     if sys.argv[1:] == ["seed"]:
         return seed()
+    if sys.argv[1:] == ["password"]:
+        return change_password(E["NEW_PASSWORD"])
     steps = [("qbittorrent", qbittorrent), *((a, lambda a=a: arr(a)) for a in ARRS),
              ("bazarr", bazarr), ("emby", emby), ("recyclarr", recyclarr), ("seerr", seerr)]
     if "photos" in PROFILES:
