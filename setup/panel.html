@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="%LANG%">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homelab</title>
+<style>
+  :root { color-scheme: dark; --bg: #1b2536; --card: #243044; --line: #35435b; --text: #e6ebf3; --muted: #9fadc2;
+          --accent: #5b9dff; --ok: #4cc38a; --warn: #f0b429; --bad: #ff7b72; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 120px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  h1 { font-size: 24px; margin: 0; } h2 { font-size: 17px; margin: 0 0 4px; }
+  a { color: var(--accent); } p { margin: 0; } .muted { color: var(--muted); font-size: 14px; }
+  section, .note { background: var(--card); border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; }
+  .note { border-left: 4px solid var(--warn); } .note.bad { border-color: var(--bad); }
+  .field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 4px 20px; align-items: start;
+           padding: 14px 0; border-top: 1px solid var(--line); }
+  h2 + .field, h2 + .muted + .field { border-top: 0; }
+  .field label { font-weight: 600; } .field .muted { grid-column: 1; }
+  .control { grid-column: 2; grid-row: 1 / span 2; }
+  .field.changed label::after { content: " •"; color: var(--accent); }
+  .error { color: var(--bad); font-size: 14px; margin-top: 4px; }
+  input:not([type=checkbox]), select { width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 7px; font: inherit;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  input + input { margin-top: 8px; }
+  input[type=checkbox] { appearance: none; width: 46px; height: 26px; margin: 6px 0; border-radius: 13px; background: var(--line);
+    position: relative; cursor: pointer; transition: background .15s; }
+  input[type=checkbox]::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 20px; border-radius: 50%;
+    background: #fff; transition: transform .15s; }
+  input[type=checkbox]:checked { background: var(--accent); } input[type=checkbox]:checked::after { transform: translateX(20px); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { min-height: 40px; padding: 8px 16px; border-radius: 7px; border: 1px solid var(--line); background: transparent;
+    color: var(--text); font: inherit; cursor: pointer; }
+  button.main { background: var(--accent); border-color: var(--accent); color: #0b1524; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; }
+  #bar { position: fixed; inset: auto 0 0 0; background: var(--card); border-top: 1px solid var(--line); padding: 12px 16px; }
+  #bar div { max-width: 728px; margin: 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+  #bar span { margin-right: auto; }
+  pre { margin: 12px 0 0; padding: 12px; max-height: 320px; overflow: auto; background: var(--bg); border-radius: 7px;
+    font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .state { font-weight: 600; } .state.ok { color: var(--ok); } .state.bad { color: var(--bad); }
+  #login { max-width: 360px; margin: 12vh auto 0; } #login form { display: grid; gap: 12px; margin-top: 12px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) { .field { grid-template-columns: 1fr; } .control { grid-column: 1; grid-row: auto; } }
+</style>
+<main>
+  <section id="login" hidden>
+    <h2 data-t="login"></h2><p class="muted" data-t="loginHelp"></p>
+    <form><input type="password" name="password" autocomplete="current-password" required>
+      <button class="main" data-t="enter"></button><p class="error" role="alert"></p></form>
+  </section>
+  <div id="page" hidden>
+    <header><h1 data-t="title"></h1><a id="home" data-t="home"></a></header>
+    <div id="notes"></div>
+    <section id="job" hidden aria-live="polite"><h2 data-t="progress"></h2><p class="state"></p><pre></pre></section>
+    <form id="form" autocomplete="off"></form>
+    <section><h2 data-t="actions"></h2><p class="muted" data-t="actionsHelp"></p>
+      <div class="row"><button data-run="backup" data-t="backup"></button><button data-run="check" data-t="check"></button>
+        <button data-run="apply" data-t="repair"></button></div></section>
+    <section><h2 data-t="own"></h2><p class="muted" data-t="ownHelp"></p><div class="links"></div></section>
+  </div>
+</main>
+<div id="bar" hidden><div><span></span><button id="undo" data-t="undo"></button><button id="save" class="main" data-t="save"></button></div></div>
+<script>
+const tr = document.documentElement.lang === "tr", t = (a, b) => tr ? a : b;
+const $ = (s, el = document) => el.querySelector(s);
+const TEXT = {
+  title: t("Ayarlar", "Settings"), home: t("Ana sayfa", "Dashboard"), login: t("Ayarlara gir", "Open settings"),
+  loginHelp: t("Uygulamaların ortak şifresi. Bu tarayıcıda bir daha sorulmaz.", "The password all apps share. This browser won't ask again."),
+  enter: t("Gir", "Continue"), progress: t("Son işlem", "Last action"), actions: t("İşlemler", "Actions"),
+  actionsHelp: t("Yedek alırken uygulamalar kısa süre durur.", "The apps stop briefly during a backup."),
+  backup: t("Şimdi yedekle", "Back up now"), check: t("Bağlantıları test et", "Test connections"),
+  repair: t("Kurulumu yeniden çalıştır", "Run setup again"), own: t("Uygulamaların kendi ayarları", "Settings inside the apps"),
+  ownHelp: t("Kalite, indirme hızı veya kullanıcılar gibi ayrıntılar burada.", "Details such as quality, download speed and users."),
+  undo: t("Vazgeç", "Discard"), save: t("Kaydet ve uygula", "Save and apply"),
+};
+document.querySelectorAll("[data-t]").forEach(el => el.textContent = TEXT[el.dataset.t]);
+
+// key, label, explanation, kind ("text" when left out)
+const GROUPS = [
+  [t("Genel", "General"), [
+    ["STACK_PASSWORD", t("Yeni şifre", "New password"), t("Emby, qBittorrent ve diğerlerinde birlikte değişir. En az 8 karakter; harf, rakam ve . _ - @ % + = : , ! kullanılabilir.", "Changes in Emby, qBittorrent and the others together. At least 8 characters: letters, digits and . _ - @ % + = : , !"), "password"],
+    ["AUTO_LOGIN", t("Uygulamalar şifre sormadan açılsın", "Open apps without a login"), t("Açıkken ev ağındaki herkes uygulamaları yönetebilir. Bu sayfa yine şifre sorar.", "When on, anyone on your home network can manage the apps. This page still asks."), "switch"],
+    ["UI_LANGUAGE", t("Dil", "Language"), t("Ana sayfa, bildirimler ve bu sayfa.", "Dashboard, notifications and this page."), [["tr", "Türkçe"], ["en", "English"]]],
+    ["TZ", t("Saat dilimi", "Time zone"), "", "zone"],
+    ["HOMELAB_HOST", t("Sunucunun adresi", "Server address"), t("Ana sayfadaki bağlantılar bu adresi kullanır.", "The links on the dashboard use it.")],
+  ]],
+  [t("Klasörler ve yedek", "Folders and backup"), [
+    ["DATA_ROOT", t("Filmler ve indirmeler", "Library and downloads"), t("Örnek: D:\\homelab. Var olan dosyalar taşınmaz; değiştirmeden önce klasörün içindekileri yeni yere kendin taşı.", "Example: D:\\homelab. Existing files are not moved; move what is in the folder yourself first.")],
+    ["BACKUP_DIR", t("Yedek klasörü", "Backup folder"), t("Başka bir disk seç ki bir disk bozulunca yedek kalsın.", "Pick another disk, so a broken one doesn't take the backup with it.")],
+    ["BACKUP_KEEP_DAYS", t("Yedekler kaç gün saklansın?", "Days to keep backups"), "", "number"],
+  ]],
+  [t("İçerik", "Content"), [
+    ["SUBTITLE_LANGUAGES", t("Altyazı dilleri", "Subtitle languages"), t("İki harfli kodlar, virgülle. İlki öncelikli. Örnek: tr,en", "Two-letter codes, comma separated, best first. Example: en,tr")],
+    ["PROWLARR_INDEXERS", t("Arama siteleri", "Indexers"), t("Prowlarr'daki adlarıyla, virgülle. Buradan silmek siteyi kaldırmaz, onu Prowlarr'dan yap.", "Names as in Prowlarr, comma separated. Removing one here doesn't delete it; do that in Prowlarr.")],
+  ]],
+  [t("Telefon bildirimleri", "Phone notifications"), [
+    ["NTFY_TOPIC", t("Bildirim konusu", "Topic"), t("ntfy uygulamasında bu ada abone ol. Kapatmak için off yaz, boş bırakırsan yeni bir ad üretilir.", "Subscribe to this name in the ntfy app. Type off to turn it off; empty makes up a new name.")],
+  ]],
+  [t("Ev dışından erişim ve VPN", "Away from home and VPN"), [
+    ["TS_AUTHKEY", t("Tailscale anahtarı", "Tailscale key"), t("tskey- ile başlar. Tailscale > Settings > Keys sayfasından alınır.", "Starts with tskey-. From Tailscale > Settings > Keys."), "secret"],
+    ["VPN_PROVIDER", t("VPN sağlayıcısı", "VPN provider"), t("qBittorrent trafiği için. Anahtarla birlikte girilince devreye girer.", "For qBittorrent's traffic. Works together with the key.")],
+    ["VPN_WIREGUARD_KEY", t("WireGuard anahtarı", "WireGuard key"), "", "secret"],
+    ["VPN_WIREGUARD_ADDRESS", t("WireGuard adresi", "WireGuard address"), t("Bazı sağlayıcılar ister. Örnek: 10.64.0.2/32", "Only some providers need it. Example: 10.64.0.2/32")],
+    ["VPN_COUNTRY", t("VPN ülkesi", "VPN country"), t("İngilizce adıyla. Örnek: Netherlands", "Example: Netherlands")],
+  ]],
+  [t("İsteğe bağlı uygulamalar", "Optional apps"), [
+    ["ENABLE_IMMICH", t("Immich: fotoğraf yedeği", "Immich: photo backup"), t("İlk açılışta birkaç GB indirir. Şifresi buradan değişmez.", "Downloads a few GB the first time. Its password doesn't change from here."), "switch"],
+    ["ENABLE_VAULTWARDEN", t("Vaultwarden: şifre kasası", "Vaultwarden: passwords"), t("Önce Tailscale gerekir.", "Needs Tailscale first."), "switch"],
+    ["VAULTWARDEN_URL", t("Vaultwarden adresi", "Vaultwarden address"), "https://homelab.<tailnet>.ts.net"],
+    ["VAULTWARDEN_SIGNUPS", t("Vaultwarden'da yeni hesap açılabilsin", "Allow new Vaultwarden accounts"), t("Kendi hesabını açınca kapat.", "Turn off once you have your account."), "switch"],
+  ]],
+];
+const LINKS = [["Sonarr", "SONARR_PORT", "/settings"], ["Radarr", "RADARR_PORT", "/settings"], ["Lidarr", "LIDARR_PORT", "/settings"],
+  ["Prowlarr", "PROWLARR_PORT", "/settings"], ["Bazarr", "BAZARR_PORT", "/settings/general"], ["Seerr", "SEERR_PORT", "/settings"],
+  ["Emby", "EMBY_HTTP_PORT", "/web/index.html#!/dashboard"], ["qBittorrent", "QBITTORRENT_WEBUI_PORT", "/"]];
+const DIFFERENT = t("İki şifre aynı değil.", "The passwords differ.");
+const NAMES = {apply: t("Ayarlar uygulanıyor", "Applying settings"), backup: t("Yedek alınıyor", "Backing up"), check: t("Bağlantılar test ediliyor", "Testing connections")};
+
+let state, changes = {}, errors = {}, typed = ["", ""], renew = "", busy = false, waiting = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", body: JSON.stringify(body)});
+  return {status: r.status, data: await r.json().catch(() => ({}))};
+}
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function control(key, kind, id) {
+  const value = changes[key] ?? state.values[key] ?? "";
+  const set = v => {
+    if (v === (state.values[key] ?? "")) delete changes[key]; else changes[key] = v;
+    delete errors[key];
+    mark(key);
+  };
+  if (kind === "switch") return el("input", {type: "checkbox", id, checked: value === "true", onchange: e => set(String(e.target.checked))});
+  if (Array.isArray(kind)) {
+    const box = el("select", {id, onchange: e => set(e.target.value)}, ...kind.map(([v, name]) => el("option", {value: v, textContent: name})));
+    box.value = value;
+    return box;
+  }
+  if (kind === "password") {
+    const [a, b] = [id, id + "-again"].map((x, i) => el("input", {type: "password", id: x, value: typed[i], autocomplete: "new-password"}));
+    b.placeholder = t("Yeni şifre (tekrar)", "New password again");
+    b.setAttribute("aria-label", b.placeholder);
+    a.oninput = b.oninput = () => {
+      typed = [a.value, b.value];
+      delete changes[key]; delete errors[key];
+      if (a.value || b.value) changes[key] = a.value;
+      if (b.value && a.value !== b.value) errors[key] = DIFFERENT;
+      mark(key);
+    };
+    return el("div", {}, a, b);
+  }
+  const input = el("input", {id, value, type: kind === "secret" ? "password" : kind === "number" ? "number" : "text", spellcheck: false,
+    autocomplete: kind === "secret" ? "new-password" : "off", oninput: e => set(e.target.value.trim())});
+  if (kind === "secret" && state.secrets[key]) {
+    input.placeholder = changes[key] === "" ? t("Kaydedince silinecek", "Will be removed when you save") : t("Kayıtlı. Değiştirmek için yaz", "Saved. Type to replace it");
+    return el("div", {}, input, el("div", {className: "row"}, el("button", {type: "button", textContent: t("Kayıtlı anahtarı sil", "Remove the saved key"),
+      onclick: () => { delete errors[key]; changes[key] = input.value = ""; input.placeholder = t("Kaydedince silinecek", "Will be removed when you save"); mark(key); }})));
+  }
+  if (kind === "number") input.min = 1;
+  if (kind === "zone" && Intl.supportedValuesOf) {
+    input.setAttribute("list", "zones");
+    return el("div", {}, input, el("datalist", {id: "zones"}, ...Intl.supportedValuesOf("timeZone").map(z => el("option", {value: z}))));
+  }
+  return input;
+}
+
+function mark(key) {
+  const row = $(`[data-key="${key}"]`);
+  row.classList.toggle("changed", key in changes);
+  $(".error", row).textContent = errors[key] || "";
+  bar();
+}
+
+function bar() {
+  const n = Object.keys(changes).length;
+  $("#bar").hidden = !n;
+  $("#bar span").textContent = busy ? t("Süren işlem bitince kaydedebilirsin", "You can save when the current action is done")
+    : t(`${n} değişiklik`, `${n} change${n > 1 ? "s" : ""}`);
+  $("#save").disabled = busy;
+  document.querySelectorAll("[data-run]").forEach(b => b.disabled = busy);
+}
+
+function form() {
+  $("#form").replaceChildren(...GROUPS.map(([title, fields]) => el("section", {}, el("h2", {textContent: title}), ...fields.map(([key, label, help, kind]) => {
+    const row = el("div", {className: "field"}, el("label", {htmlFor: key, textContent: label}), el("p", {className: "muted", textContent: help}),
+      el("div", {className: "control"}, control(key, kind, key), el("p", {className: "error"})));
+    row.dataset.key = key;
+    return row;
+  }))));
+  const links = $(".links");
+  links.replaceChildren(...LINKS.map(([name, port, path]) => el("a", {textContent: name, target: "_blank", rel: "noreferrer",
+    href: `http://${location.hostname}:${state.ports[port]}${path}`})));
+  $("#home").href = `http://${location.hostname}:${state.ports.HOMEPAGE_PORT}`;
+  notes();
+  bar();
+  Object.keys({...changes, ...errors}).forEach(mark);
+}
+
+function notes() {
+  const list = [];
+  if (state.weak) list.push(el("div", {className: "note bad"}, el("b", {textContent: t("Önce kendine bir şifre belirle", "Choose a password first")}),
+    el("p", {className: "muted", textContent: t("Şifre hâlâ herkesin bildiği “changeme”. Diğer ayarlar bundan sonra kaydedilebilir.", "It is still the well-known “changeme”. Other settings can be saved after that.")})));
+  const here = location.hostname, known = state.values.HOMELAB_HOST;
+  if (/^\d+(\.\d+){3}$/.test(here) && here !== "127.0.0.1" && here !== known) {
+    list.push(el("div", {className: "note"}, el("b", {textContent: t(`Bu sayfayı ${here} adresinden açtın, kayıtlı adres ${known || "boş"}`, `You opened this page at ${here}, but the saved address is ${known || "empty"}`)}),
+      el("div", {className: "row"}, el("button", {type: "button", textContent: t("Yeni adresi kullan", "Use the new address"),
+        onclick: () => { changes.HOMELAB_HOST = here; form(); }}))));
+  }
+  $("#notes").replaceChildren(...list);
+}
+
+function job() {
+  const j = state.job, box = $("#job");
+  box.hidden = !j;
+  busy = Boolean(j && j.running);
+  if (j) {
+    const label = $(".state", box), log = $("pre", box), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+    label.className = "state" + (j.running ? "" : j.ok ? " ok" : " bad");
+    label.textContent = j.running ? (NAMES[j.action] || t("Başlıyor", "Starting")) + "…"
+      : j.ok ? t("Tamamlandı", "Done")
+      : j.code === 3 ? t("Kaydedilmedi: bu klasörler kullanılamıyor. Hiçbir şey değişmedi.", "Not saved: these folders can't be used. Nothing was changed.")
+      : j.code === 4 ? t("Bu ayarlarla çalışmadı, önceki ayarlara dönüldü.", "It didn't work with these settings, so the previous ones are back.")
+      : t("Bir sorun çıktı, ayrıntısı aşağıda", "Something went wrong, see below");
+    log.textContent = j.log;
+    log.hidden = !j.log;
+    if (atEnd) log.scrollTop = log.scrollHeight;
+  }
+  bar();
+}
+
+async function load(first) {
+  let r;
+  try { r = await api("/api/state"); } catch { r = {status: 0}; }
+  if (r.status === 401) {
+    if (renew) {  // the password was just changed on this page, so sign in with the new one
+      const password = renew;
+      renew = "";
+      if ((await api("/login", {password}).catch(() => ({}))).status === 200) return load();
+    }
+    $("#page").hidden = true; $("#bar").hidden = true; $("#login").hidden = false;
+    if (first) $("#login input").focus();
+    return;
+  }
+  if (r.status === 200) {
+    const done = busy && !(r.data.job && r.data.job.running);
+    const fresh = !state || done;
+    state = r.data;
+    $("#login").hidden = true; $("#page").hidden = false;
+    if (fresh) form();
+    job();
+  } else if (state) {  // this page restarts too while settings are applied
+    $("#job").hidden = false;
+    $("#job .state").textContent = t("Uygulamalar yeniden başlıyor…", "The apps are restarting…");
+  }
+  if (!waiting && (busy || r.status !== 200)) {
+    waiting = true;
+    setTimeout(() => { waiting = false; load(); }, 2000);
+  }
+}
+
+async function run(action, body = {}) {
+  busy = true; bar();
+  const r = await api("/api/" + action, body).catch(() => ({status: 0, data: {}}));
+  if (r.status !== 202) {
+    busy = false;
+    errors = {...errors, ...(r.data.fields || {})};
+    Object.keys(errors).forEach(mark);
+    bar();
+    const first = Object.keys(errors)[0];
+    if (first) $(`[data-key="${first}"]`).scrollIntoView({block: "center", behavior: "smooth"});
+    else alertNote(r.data.error || t("Sunucuya ulaşılamadı.", "Could not reach the server."));
+    return;
+  }
+  if (action === "apply") { renew = changes.STACK_PASSWORD || ""; changes = {}; typed = ["", ""]; }
+  bar();
+  $("#job").hidden = false;
+  $("#job").scrollIntoView({block: "start", behavior: "smooth"});
+  load();
+}
+
+function alertNote(text) {
+  $("#notes").prepend(el("div", {className: "note bad", textContent: text}));
+  $("#notes").scrollIntoView({block: "center", behavior: "smooth"});
+}
+
+$("#login form").onsubmit = async e => {
+  e.preventDefault();
+  const button = $("button", e.target), message = $(".error", e.target);
+  button.disabled = true; message.textContent = "";
+  const r = await api("/login", {password: e.target.password.value}).catch(() => ({status: 0}));
+  button.disabled = false;
+  if (r.status !== 200) { message.textContent = r.status === 403 ? t("Şifre yanlış.", "Wrong password.") : t("Sunucuya ulaşılamadı.", "Could not reach the server."); return; }
+  e.target.reset();
+  load();
+};
+$("#form").onsubmit = e => { e.preventDefault(); if (!busy) $("#save").click(); };
+$("#save").onclick = () => { if (typed[0] !== typed[1]) errors.STACK_PASSWORD = DIFFERENT; if (Object.keys(errors).length) return mark(Object.keys(errors)[0]); run("apply", changes); };
+$("#undo").onclick = () => { changes = {}; errors = {}; typed = ["", ""]; form(); };
+document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => run(b.dataset.run, {}));
+load(true);
+</script>
+</html>

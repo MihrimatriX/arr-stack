@@ -17,6 +17,8 @@ Each service in `docker-compose.yml`, what it does, and what `setup/bootstrap.py
 | qBittorrent | 8080, 6881 | `lscr.io/linuxserver/qbittorrent` |
 | FlareSolverr | internal / dahili | `ghcr.io/flaresolverr/flaresolverr` |
 | Recyclarr | internal / dahili | `ghcr.io/recyclarr/recyclarr` |
+| autologin | 7576 | `python` |
+| panel | 7577 | `python` |
 | watchdog | none / yok | `python` |
 | backup | none / yok | `offen/docker-volume-backup` |
 | Watchtower | none / yok | `nickfedor/watchtower` |
@@ -127,19 +129,31 @@ Her gece 04:30'da kurulu sürümlerin yenilenmiş imajlarına bakıyor, yalnızc
 
 ## Tailscale, Gluetun, Immich, Vaultwarden
 
-Optional. Switch them on in `.env` and run the installer again.
+Optional. Switch them on on the Settings page, or in `.env` and run the installer again.
 
 - **Tailscale** advertises the server's own LAN address to your tailnet, so the links you use at home also work away from home. Approve that route once in the Tailscale admin console.
 - **Gluetun** is added by `docker-compose.vpn.yml`. qBittorrent shares its network, so torrent traffic stops when the VPN is down.
 - **Immich** gets an admin account with the email `<STACK_USER>@homelab.local` and your stack password. Photos are in `data/photos`, its database in a Docker volume. Neither is part of the nightly backup.
 - **Vaultwarden** is reachable through Tailscale over HTTPS, and on the server itself. Set `VAULTWARDEN_SIGNUPS=false` after creating your account.
 
-İsteğe bağlı. `.env` içinde açıp kurulumu tekrar çalıştırıyorsun.
+İsteğe bağlı. Ayarlar sayfasından ya da `.env` içinde açıp kurulumu tekrar çalıştırarak devreye alıyorsun.
 
 - **Tailscale**, sunucunun ev ağındaki adresini Tailscale ağına duyuruyor; evde kullandığın bağlantılar dışarıda da çalışıyor. Bu yönlendirmeyi Tailscale yönetim sayfasında bir kez onaylaman gerekiyor.
 - **Gluetun**, `docker-compose.vpn.yml` ile ekleniyor. qBittorrent onun ağını kullandığı için VPN kapanınca torrent trafiği de duruyor.
 - **Immich**'te `<STACK_USER>@homelab.local` adresi ve ortak şifrenle bir yönetici hesabı açılıyor. Fotoğraflar `data/photos` içinde, veritabanı bir Docker volume'unda. İkisi de gece yedeğine dahil değil.
 - **Vaultwarden**'a Tailscale üzerinden HTTPS ile ve sunucunun kendisinden erişiliyor. Hesabını açtıktan sonra `VAULTWARDEN_SIGNUPS=false` yap.
+
+## autologin
+
+Opens Emby and Seerr already signed in when you click their tiles on Homepage. The other apps can skip the login for home addresses by themselves; these two can't. Emby gets its session through `setup/emby-login.html`, Seerr through its cookie. Someone who is already signed in with another account stays signed in. `AUTO_LOGIN=false` turns it off, along with the open access to the other apps. Immich and Vaultwarden always ask for a login.
+
+Ana sayfadaki kartlarına tıklayınca Emby ve Seerr'i oturum açılmış halde getiriyor. Diğer uygulamalar ev ağından gelenlere giriş sormamayı kendileri destekliyor, bu ikisi desteklemiyor. Başka bir hesapla giriş yapmış birinin oturumuna dokunmuyor. `AUTO_LOGIN=false` hem bunu hem de diğer uygulamalara şifresiz erişimi kapatıyor. Immich ve Vaultwarden her zaman giriş istiyor.
+
+## panel
+
+The Settings page behind the tile on Homepage. The container has no access to Docker or `.env`. It checks the password and passes requests to watchdog, which accepts only known settings with a valid value. The change itself is made by `setup/job.sh` in a separate container, `homelab-job`, because the rest of the stack restarts meanwhile. It tries the folders first, and goes back to the previous settings if the apps don't start. `docker logs homelab-job` shows the last run.
+
+Ana sayfadaki Ayarlar kartının açtığı sayfa. Bu container'ın Docker'a ve `.env` dosyasına erişimi yok. Şifreyi kontrol edip istekleri watchdog'a iletiyor, watchdog da yalnızca bildiği ayarları ve geçerli değerleri kabul ediyor. Değişikliği `homelab-job` adlı ayrı bir container'da çalışan `setup/job.sh` yapıyor, çünkü bu sırada diğerleri yeniden başlıyor. Önce klasörleri deniyor, uygulamalar açılmazsa önceki ayarlara dönüyor. Son işlemin çıktısı `docker logs homelab-job` ile görülüyor.
 
 ## arr-seed, arr-setup
 

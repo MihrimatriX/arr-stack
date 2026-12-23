@@ -50,6 +50,7 @@ services:
     command: python /setup/bootstrap.py
     volumes:
       - ${CONFIG_ROOT}:/config
+      - recyclarr:/recyclarr:ro
       - ./setup:/setup:ro
       - /var/run/docker.sock:/var/run/docker.sock  # removes arr-seed and itself when done
     depends_on: [qbittorrent, sonarr, radarr, lidarr, prowlarr, flaresolverr, bazarr, emby, seerr, recyclarr, homepage]
@@ -71,6 +72,37 @@ services:
       - ${DATA_ROOT}/media:/data:ro  # only for the free disk space widget
     ports:
       - ${BIND_IP}:${HOMEPAGE_PORT}:3000
+
+  autologin:  # the Emby and Seerr tiles go through here, see setup/autologin.py
+    image: python:3-alpine
+    container_name: autologin
+    command: python -u /setup/autologin.py
+    environment:
+      AUTO_LOGIN: ${AUTO_LOGIN:-true}
+      STACK_USER: ${STACK_USER}
+      STACK_PASSWORD: ${STACK_PASSWORD}
+      HOMELAB_HOST: ${HOMELAB_HOST}
+      EMBY_HTTP_PORT: ${EMBY_HTTP_PORT}
+      SEERR_PORT: ${SEERR_PORT}
+    volumes:
+      - ./setup:/setup:ro
+    ports:
+      - ${BIND_IP}:${AUTOLOGIN_PORT:-7576}:8000
+    restart: unless-stopped
+
+  panel:  # the settings page; it only passes requests on to watchdog, see setup/panel.py
+    image: python:3-alpine
+    container_name: panel
+    command: python -u /setup/panel.py
+    environment:
+      STACK_PASSWORD: ${STACK_PASSWORD}
+      HOMELAB_HOST: ${HOMELAB_HOST}
+      UI_LANGUAGE: ${UI_LANGUAGE}
+    volumes:
+      - ./setup:/setup:ro
+    ports:
+      - ${BIND_IP}:${PANEL_PORT:-7577}:8000
+    restart: unless-stopped
 
   seerr:
     <<: *seeded
@@ -96,6 +128,7 @@ services:
     volumes:
       - ${CONFIG_ROOT}/emby:/config
       - ${DATA_ROOT}/media:/data/media
+      - ./setup/emby-login.html:/app/emby/system/dashboard-ui/homelab.html:ro  # for autologin
     ports:
       - ${BIND_IP}:${EMBY_HTTP_PORT}:8096
     labels: *backed-up
@@ -217,7 +250,7 @@ services:
     user: ${PUID}:${PGID}
     environment:
       TZ: ${TZ}
-      RECYCLARR_API_KEY: ${RECYCLARR_API_KEY}
+      RECYCLARR_API_KEY_FILE: /config/api-key  # written by arr-seed
     volumes:
       - recyclarr:/config  # a named volume: its Git checkout breaks on Windows folders
       - ${CONFIG_ROOT}/recyclarr:/config/configs:ro  # recyclarr.yml, yours to edit
@@ -231,6 +264,7 @@ services:
       - ${DATA_ROOT}:/data:ro
       - ${BACKUP_DIR}:/archive:ro
       - ./setup:/setup:ro
+      - .:/project  # .env, for the settings page
       - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
 

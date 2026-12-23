@@ -2,7 +2,7 @@
 
 docker compose run --rm tools python /setup/check.py [--notify]
 """
-import os, sys, uuid
+import os, re, sys, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 import bootstrap as b
 from watchdog import notify
@@ -93,6 +93,38 @@ def lan():
         yield WARN, f"{t('Ev ağı adresi yanıt vermiyor', 'LAN address does not answer')}: {url} ({e})"
 
 
+def tiles():
+    """Opens every app the way a click on its Homepage tile does; a login or setup page is a failure."""
+    if not b.AUTO_LOGIN:
+        return
+    pages = {app.title(): b.link(f"{app.upper()}_PORT") for app in (*b.ARRS, "prowlarr")}
+    pages |= {"Emby": b.link("AUTOLOGIN_PORT") + "/emby", "Seerr": b.link("AUTOLOGIN_PORT") + "/seerr",
+              "Bazarr": b.link("BAZARR_PORT"),
+              "qBittorrent": b.link("QBITTORRENT_WEBUI_PORT") + "/api/v2/app/version"}  # 403 without a login
+
+    def opened(name):
+        browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())  # nobody signed in yet
+        try:
+            with browser.open(pages[name], timeout=30) as r:
+                url, page = r.geturl(), r.read().decode(errors="replace")
+        except OSError as e:
+            return f"{name} ({e})"
+        good = {"Emby": "#token=" in url and "<body onload" in page, "Bazarr": '"authType": null' in page}.get(
+            name, not re.search("/(login|setup)", url))
+        return None if good else f"{name} ({url})"
+    with ThreadPoolExecutor(len(pages)) as pool:
+        bad = [x for x in pool.map(opened, pages) if x]
+    label = t("Şifre sormadan açılan uygulamalar", "Apps that open without a login")
+    yield FAIL if bad else OK, f"{label}: {len(pages) - len(bad)} / {len(pages)}" + (f" - {', '.join(bad)}" if bad else "")
+
+
+def panel():
+    base = "http://panel:8000"
+    b.call("POST", base + "/login", {"password": b.PASS})  # the cookie goes along with the next call
+    ready = "values" in b.call("GET", base + "/api/state")
+    yield OK if ready else FAIL, t("Ayarlar sayfası", "Settings page")
+
+
 def hardlinks():
     name = f".linktest-{uuid.uuid4().hex}"
     src, dst = f"/data/torrents/{name}", f"/data/media/{name}"
@@ -118,7 +150,8 @@ def run(name, fn):
 
 def main():
     checks = [*((a.title(), lambda a=a: arr(a)) for a in b.ARRS), ("Prowlarr", prowlarr), ("Bazarr", bazarr),
-              ("Emby", emby), ("Seerr", seerr), ("Homepage", homepage), ("watchdog", system), ("LAN", lan), ("Hardlink", hardlinks)]
+              ("Emby", emby), ("Seerr", seerr), ("Homepage", homepage), ("watchdog", system), ("LAN", lan), ("Homepage", tiles),
+              ("Panel", panel), ("Hardlink", hardlinks)]
     if "photos" in b.PROFILES:
         checks.append(("Immich", immich))
     with ThreadPoolExecutor(len(checks)) as pool:
