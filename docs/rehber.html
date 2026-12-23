@@ -158,7 +158,7 @@
       <pre><code>./install.sh</code></pre>
       <p>İlk seferde yaklaşık 7 GB indirir. Windows, güvenlik duvarı için onay isteyebilir; evdeki diğer cihazların bağlanabilmesi için "Evet" de.</p></li>
     <li><b>Adresi ve şifreyi al</b>
-      <p>Ekranın sonunda ana sayfanın adresi yazar. Kullanıcı adın <code>admin</code>. Şifren, proje klasöründeki <code>.env</code> dosyasında <code>STACK_PASSWORD</code> satırında. Bütün uygulamalar aynı bilgilerle açılır.</p></li>
+      <p>Ekranın sonunda ana sayfanın adresi yazar. Kullanıcı adın <code>admin</code>. Şifren, proje klasöründeki <code>.env</code> dosyasında <code>STACK_PASSWORD</code> satırında. Ana sayfadan açtığın uygulamalar bunu sormaz; TV ve telefondaki Emby uygulaması sorar.</p></li>
     <li><b>Adresi bu sayfanın üstündeki kutuya yaz</b>
       <p>Yalnızca IP kısmını yaz, ör. <code>192.168.1.20</code>.</p></li>
   </ol>
@@ -187,7 +187,7 @@
   </table>
   </div>
   <h3>Ekranı olmayanlar</h3>
-  <p>Bunları açmana gerek yok, kendi işlerini yaparlar: FlareSolverr (Cloudflare korumalı siteler), Recyclarr (kalite profilleri), Watchtower (güvenlik güncellemeleri), <code>backup</code> (gece yedeği), <code>watchdog</code> (arıza takibi). Hiçbiri port kullanmaz.</p>
+  <p>Bunları açmana gerek yok, kendi işlerini yaparlar: FlareSolverr (Cloudflare korumalı siteler), Recyclarr (kalite profilleri), Watchtower (güvenlik güncellemeleri), <code>backup</code> (gece yedeği), <code>watchdog</code> (arıza takibi), <code>autologin</code> (Emby ve Seerr'i şifre sormadan açar). Yalnızca sonuncusu port kullanır: <code>7576</code>.</p>
   <h3>Port çakışması</h3>
   <p>Kurulum, uygulamaları başlatmadan önce tablodaki portlara ve torrent bağlantılarının kullandığı <code>6881</code>'e bakar. Biri doluysa ya da <code>.env</code> içinde iki uygulamaya aynı numara yazılmışsa durur ve hangisi olduğunu söyler. O satırdaki numarayı değiştirip komutu yeniden çalıştırman yeterli.</p>
 </section>
@@ -201,7 +201,7 @@
     <li><b>TV ve telefona Emby'yi kur</b>
       <p>Uygulama mağazasından Emby'yi indir. Sunucu sorduğunda adres olarak <code data-host></code>, port olarak <code>8096</code> yaz. Sonra kullanıcı adın ve şifrenle gir.</p></li>
     <li><b>Evdekilere hesap aç</b>
-      <p>Emby'de Ayarlar &gt; Kullanıcılar bölümünden kişi başına bir hesap oluştur. Aynı hesapla Seerr'e de girip istekte bulunabilirler. Yönetici şifreni paylaşmana gerek yok.</p></li>
+      <p>Emby'de Ayarlar &gt; Kullanıcılar bölümünden kişi başına bir hesap oluştur. Aynı hesapla Seerr'e de girip istekte bulunabilirler. Yönetici şifreni paylaşmana gerek yok. Ana sayfadaki Emby ve Seerr kartları, giriş yapılmamış bir tarayıcıyı yönetici hesabıyla açar; kendi hesabını kullanacak kişi önce tablodaki adreslerden kendi bilgileriyle girsin, kartlar o oturuma dokunmaz.</p></li>
     <li><b>Sunucunun adresini sabitle</b>
       <p>Modem zamanla sunucuya başka bir IP verebilir, o zaman kayıtlı adresler çalışmaz. Modemin arayüzünde (genellikle <code>192.168.1.1</code>) "DHCP rezervasyonu" veya "statik DHCP" bölümünü bul ve sunucuyu şimdiki adresine sabitle. Adres yine de değişirse kurulum komutunu bir kez çalıştır, ana sayfadaki bağlantılar düzelir.</p></li>
   </ol>
@@ -214,7 +214,7 @@
     <li>Windows'ta ağ türünü "Ortak"tan "Özel"e değiştirdiysen Docker'ın eski izni geçersiz kalabilir. Kurulum komutunu yeniden çalıştır, eksik izni ekler.</li>
     <li>Modemde "AP isolation" veya "istemci yalıtımı" açıksa kapat.</li>
   </ul>
-  <p class="note">Homepage'de şifre yoktur: ev ağındaki herkes uygulama listesini ve takvimi görebilir. Uygulamaların kendisi şifre sorar.</p>
+  <p class="note">Homepage'de şifre yoktur: ev ağındaki herkes uygulama listesini ve takvimi görebilir. Uygulamalar da ev ağında şifre sormaz, yani Wi-Fi'ına bağlanan herkes ayarları değiştirebilir. Şifre sorsunlar istersen <code>.env</code> içinde <code>AUTO_LOGIN=false</code> yap ve kurulum komutunu yeniden çalıştır.</p>
 </section>
 
 <section id="disari">

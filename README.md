@@ -68,6 +68,7 @@ To change something, edit `.env` and run the installer again. It is safe to run 
 | [qBittorrent](https://www.qbittorrent.org/) | Torrent client | 8080 |
 | [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) | Gets Prowlarr past Cloudflare checks on some indexers | internal |
 | [Recyclarr](https://recyclarr.dev/) | Keeps good quality profiles in Sonarr and Radarr | internal |
+| autologin | Opens Emby and Seerr from Homepage already signed in | 7576 |
 | watchdog, [backup](https://github.com/offen/docker-volume-backup), [Watchtower](https://github.com/nicholas-fedor/watchtower) | Restart broken apps, nightly backup, security updates | none |
 
 Off until you switch them on in `.env`:
@@ -96,6 +97,7 @@ On Linux and macOS use `./install.sh` instead of `.\install.ps1`.
 | Variable | Meaning |
 |---|---|
 | `STACK_USER`, `STACK_PASSWORD` | One login for all web UIs |
+| `AUTO_LOGIN` | `true`: apps open from Homepage without a login. `false`: every app asks for the password |
 | `DATA_ROOT` | Library and downloads. Keep it on one disk, or hardlinks can't work |
 | `CONFIG_ROOT` | Where app settings live |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS` | Where backups go and for how long. Another disk is best |
@@ -133,7 +135,7 @@ arr-stack/
 
 **Backups** cover `config/` and `.env`, which includes your passwords. Movies, shows, and Immich photos are not included.
 
-**Security.** The apps are reachable from your home network. Homepage has no login of its own. Don't forward these ports on your router; use Tailscale instead. The setup, backup, update, and watchdog containers can control Docker on the host.
+**Security.** The apps are reachable from your home network. Homepage has no login of its own, and with `AUTO_LOGIN=true` the apps don't ask for one at home either: anyone on your Wi-Fi can change settings and delete files. Set `AUTO_LOGIN=false` and run the installer again if you don't want that. Don't forward these ports on your router; use Tailscale instead. The setup, backup, update, and watchdog containers can control Docker on the host.
 
 **Your own changes.** The quality profiles are in `config/recyclarr/recyclarr.yml` and the dashboard in `config/homepage/`. Setup rewrites those files on each run until you delete their first line.
 

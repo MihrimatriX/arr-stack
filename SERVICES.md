@@ -17,6 +17,7 @@ Each service in `docker-compose.yml`, what it does, and what `setup/bootstrap.py
 | qBittorrent | 8080, 6881 | `lscr.io/linuxserver/qbittorrent` |
 | FlareSolverr | internal / dahili | `ghcr.io/flaresolverr/flaresolverr` |
 | Recyclarr | internal / dahili | `ghcr.io/recyclarr/recyclarr` |
+| autologin | 7576 | `python` |
 | watchdog | none / yok | `python` |
 | backup | none / yok | `offen/docker-volume-backup` |
 | Watchtower | none / yok | `nickfedor/watchtower` |
@@ -140,6 +141,12 @@ Optional. Switch them on in `.env` and run the installer again.
 - **Gluetun**, `docker-compose.vpn.yml` ile ekleniyor. qBittorrent onun ağını kullandığı için VPN kapanınca torrent trafiği de duruyor.
 - **Immich**'te `<STACK_USER>@homelab.local` adresi ve ortak şifrenle bir yönetici hesabı açılıyor. Fotoğraflar `data/photos` içinde, veritabanı bir Docker volume'unda. İkisi de gece yedeğine dahil değil.
 - **Vaultwarden**'a Tailscale üzerinden HTTPS ile ve sunucunun kendisinden erişiliyor. Hesabını açtıktan sonra `VAULTWARDEN_SIGNUPS=false` yap.
+
+## autologin
+
+Opens Emby and Seerr already signed in when you click their tiles on Homepage. The other apps can skip the login for home addresses by themselves; these two can't. Emby gets its session through `setup/emby-login.html`, Seerr through its cookie. Someone who is already signed in with another account stays signed in. `AUTO_LOGIN=false` turns it off, along with the open access to the other apps. Immich and Vaultwarden always ask for a login.
+
+Ana sayfadaki kartlarına tıklayınca Emby ve Seerr'i oturum açılmış halde getiriyor. Diğer uygulamalar ev ağından gelenlere giriş sormamayı kendileri destekliyor, bu ikisi desteklemiyor. Başka bir hesapla giriş yapmış birinin oturumuna dokunmuyor. `AUTO_LOGIN=false` hem bunu hem de diğer uygulamalara şifresiz erişimi kapatıyor. Immich ve Vaultwarden her zaman giriş istiyor.
 
 ## arr-seed, arr-setup
 

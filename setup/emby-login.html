@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Mounted into Emby's web client: only a page from Emby's own address can save a login for it.
+     setup/autologin.py opens it as homelab.html#token=...&user=...&server=...
+     The code sits in onload because Emby comments out script tags in the pages it serves. That also means:
+     no single quotes in it. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Emby</title>
+<style>html { background: #101010 }</style>
+<body onload='(async () => {
+  const KEY = "servercredentials3";  // where the web client keeps its logins
+  const given = new URLSearchParams(location.hash.slice(1));
+  const [token, user, id] = ["token", "user", "server"].map(k => given.get(k));
+  history.replaceState(null, "", location.pathname);  // keep the token out of the history
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    const servers = saved.Servers || [];
+    const mine = s => s.Id === id || (s.ManualAddress || "").toLowerCase() === location.origin;
+    const known = servers.find(s => mine(s) &amp;&amp; s.UserId) || {};
+    const current = (known.Users || []).find(u => u.UserId === known.UserId);
+    // someone is signed in already, maybe with an account of their own: leave that alone
+    const valid = current &amp;&amp; (await fetch("../System/Info?api_key=" + encodeURIComponent(current.AccessToken))).ok;
+    if (!valid &amp;&amp; token) {
+      saved.Servers = servers.filter(s => !mine(s)).concat({
+        Id: id, ManualAddress: location.origin, ManualAddressOnly: true, IsLocalServer: true, LastConnectionMode: 2,
+        DateLastAccessed: Date.now(), UserId: user, Users: [{ UserId: user, AccessToken: token }],
+      });
+      localStorage.setItem(KEY, JSON.stringify(saved));
+    }
+  } catch (e) {
+    console.error(e);  // Emby then shows its normal login page
+  }
+  location.replace("index.html");
+})()'></body>

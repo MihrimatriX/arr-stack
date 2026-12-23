@@ -4,7 +4,8 @@ python envfile.py <repo dir> --ip 192.168.1.20 [--uid 1000 --gid 1000]
 """
 import argparse, ipaddress, os, re, secrets, shutil, sys, time
 
-GONE = ("HOMARR_PORT", "MEDIA_MOVIES_DIR", "MEDIA_TV_DIR", "MEDIA_MUSIC_DIR", "DOWNLOADS_ROOT", "WATCHTOWER_NOTIFICATIONS")
+GONE = ("HOMARR_PORT", "MEDIA_MOVIES_DIR", "MEDIA_TV_DIR", "MEDIA_MUSIC_DIR", "DOWNLOADS_ROOT", "WATCHTOWER_NOTIFICATIONS",
+        "RECYCLARR_API_KEY")
 
 
 def parse(text):
@@ -35,8 +36,7 @@ def main():
         else:
             v["STACK_PASSWORD"] = secrets.token_urlsafe(12).replace("-", "x").replace("_", "y")
             print("+  STACK_PASSWORD")
-    for k, n in (("RECYCLARR_API_KEY", 32), ("IMMICH_DB_PASSWORD", 16)):
-        v[k] = v[k] or secrets.token_hex(n)
+    v["IMMICH_DB_PASSWORD"] = v["IMMICH_DB_PASSWORD"] or secrets.token_hex(16)
     v["NTFY_TOPIC"] = v["NTFY_TOPIC"] or f"homelab-{secrets.token_hex(8)}"
     if a.uid is not None and not old:
         v["PUID"], v["PGID"] = str(a.uid), str(a.gid)

@@ -163,12 +163,12 @@
       <li>On bir uygulamayı tek tek ayarlamakla uğraşmak istemeyenler</li>
       <li>Birkaç Docker komutu çalıştırmaktan çekinmeyenler</li></ul></div>
     <div class="box" lang="en"><h3>What you get on day one</h3><ul>
-      <li>one username and password for every app</li>
+      <li>every app opens from the dashboard without a login</li>
       <li>Movies, Shows, and Music libraries in Emby</li>
       <li>a request page and a dashboard with a release calendar</li>
       <li>Turkish and English subtitles by default</li></ul></div>
     <div class="box" lang="tr"><h3>Kurulumdan hemen sonra</h3><ul>
-      <li>Bütün uygulamalara aynı kullanıcı adı ve şifreyle giriyorsun</li>
+      <li>Uygulamalar ana sayfadan şifre sormadan açılıyor</li>
       <li>Emby'de film, dizi ve müzik kütüphanelerin hazır oluyor</li>
       <li>Bir istek sayfan ve yayın takvimli bir ana panelin oluyor</li>
       <li>Altyazılar varsayılan olarak Türkçe ve İngilizce iniyor</li></ul></div>
@@ -253,7 +253,7 @@
   <p class="lead" lang="en">These are the steps a typical guide walks you through by hand. Here the script does them.</p>
   <p class="lead" lang="tr">Kurulum rehberlerinde elle yapman istenen adımların hepsini burada script yapıyor.</p>
   <ul class="checks" lang="en">
-    <li><b>One login everywhere</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr, and Emby all use <code>STACK_USER</code> and <code>STACK_PASSWORD</code>. Seerr signs you in with the same Emby account.</span></li>
+    <li><b>One login everywhere</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr, and Emby all use <code>STACK_USER</code> and <code>STACK_PASSWORD</code>. Seerr signs you in with the same Emby account. Opened from Homepage at home, none of them ask for it, unless you set <code>AUTO_LOGIN=false</code>.</span></li>
     <li><b>Download client and folders</b><span class="d">Each *arr app gets qBittorrent as its download client with its own category (<code>tv</code>, <code>movies</code>, <code>music</code>) and its library folder as the root folder.</span></li>
     <li><b>Indexers</b><span class="d">Prowlarr is linked to Sonarr, Radarr, and Lidarr with full sync, so any indexer you add there shows up in all three. The indexers listed in <code>PROWLARR_INDEXERS</code> are added for you. One that fails its connection test is skipped with a message in the log.</span></li>
     <li><b>Cloudflare</b><span class="d">FlareSolverr is added to Prowlarr as a proxy and every indexer is tagged to use it when a site asks for a Cloudflare check.</span></li>
@@ -263,7 +263,7 @@
     <li><b>Dashboard</b><span class="d">Homepage gets a tile for every app with live numbers and a status check, links that work from any device at home, and a calendar of upcoming releases.</span></li>
   </ul>
   <ul class="checks" lang="tr">
-    <li><b>Her yerde aynı giriş bilgileri</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr ve Emby'ye aynı <code>STACK_USER</code> ve <code>STACK_PASSWORD</code> ile giriyorsun. Seerr'e de aynı Emby hesabınla giriş yapıyorsun.</span></li>
+    <li><b>Her yerde aynı giriş bilgileri</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr ve Emby'ye aynı <code>STACK_USER</code> ve <code>STACK_PASSWORD</code> ile giriyorsun. Seerr'e de aynı Emby hesabınla giriş yapıyorsun. Evde ana sayfadan açtığında hiçbiri bunu sormuyor; sorsun istersen <code>AUTO_LOGIN=false</code> yap.</span></li>
     <li><b>İndirme programı ve klasörler</b><span class="d">Her *arr uygulamasına indirme programı olarak qBittorrent ekleniyor, her biri kendi kategorisini (<code>tv</code>, <code>movies</code>, <code>music</code>) kullanıyor. Kütüphane klasörleri de hazır tanımlanıyor.</span></li>
     <li><b>Indexer'lar</b><span class="d">Prowlarr, Sonarr, Radarr ve Lidarr'a bağlanıyor ve tam senkronize çalışıyor. Prowlarr'a eklediğin her indexer üç uygulamada da otomatik olarak görünüyor. <code>PROWLARR_INDEXERS</code> içinde yazanlar baştan ekleniyor. Bağlantı testini geçemeyen olursa atlanıyor ve loga not düşülüyor.</span></li>
     <li><b>Cloudflare</b><span class="d">FlareSolverr, Prowlarr'a proxy olarak ekleniyor. Bir site Cloudflare doğrulaması isterse tüm indexer'lar otomatik olarak onu kullanıyor.</span></li>
@@ -303,9 +303,9 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
   <h2 lang="tr">Kurulumdan sonra nasıl kullanılıyor?</h2>
   <div class="two">
     <div class="box" lang="en"><h3>Add a movie or show</h3>
-      <p>Open Seerr (port 5055), sign in with your stack login, search, and click Request. You can also add titles straight in Radarr or Sonarr if you want to pick the quality profile yourself.</p></div>
+      <p>Open Seerr from Homepage, search, and click Request. You can also add titles straight in Radarr or Sonarr if you want to pick the quality profile yourself.</p></div>
     <div class="box" lang="tr"><h3>Film ya da dizi eklemek</h3>
-      <p>Seerr'i aç (port 5055), kendi kullanıcı adın ve şifrenle giriş yap, istediğin içeriği arat ve "Request" düğmesine bas. Kalite profilini kendin seçmek istersen içeriği doğrudan Radarr'a ya da Sonarr'a da ekleyebilirsin.</p></div>
+      <p>Ana sayfadan Seerr'i aç, istediğin içeriği arat ve "Request" düğmesine bas. Kalite profilini kendin seçmek istersen içeriği doğrudan Radarr'a ya da Sonarr'a da ekleyebilirsin.</p></div>
     <div class="box" lang="en"><h3>Add music</h3>
       <p>Seerr handles movies and shows only. For music, open Lidarr (port 8686), search for an artist, and add it. Lidarr will fetch the albums and keep watching for new ones.</p></div>
     <div class="box" lang="tr"><h3>Müzik eklemek</h3>

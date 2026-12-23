@@ -48,7 +48,7 @@ check_ports() {
   local project used name port owner busy= seen=" "
   project=$(docker compose config --format json | sed -n 's/^  "name": "\(.*\)",*$/\1/p')
   used=$(docker ps --format '{{.Label "com.docker.compose.project"}}|{{.Names}}|{{.Ports}}')
-  for name in HOMEPAGE_PORT SEERR_PORT EMBY_HTTP_PORT SONARR_PORT RADARR_PORT LIDARR_PORT PROWLARR_PORT BAZARR_PORT \
+  for name in HOMEPAGE_PORT AUTOLOGIN_PORT SEERR_PORT EMBY_HTTP_PORT SONARR_PORT RADARR_PORT LIDARR_PORT PROWLARR_PORT BAZARR_PORT \
               QBITTORRENT_WEBUI_PORT QBITTORRENT_BT_PORT $([ "$(env_value ENABLE_IMMICH)" = true ] && echo IMMICH_PORT) \
               $([ "$(env_value ENABLE_VAULTWARDEN)" = true ] && echo VAULTWARDEN_PORT); do
     port=$(env_value "$name")

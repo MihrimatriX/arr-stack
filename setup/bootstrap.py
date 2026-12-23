@@ -10,6 +10,7 @@ from http.client import HTTPConnection
 
 E = os.environ
 USER, PASS = E["STACK_USER"], E["STACK_PASSWORD"]
+E.setdefault("AUTOLOGIN_PORT", "7576")  # an .env from before this setting existed
 QPORT = int(E["QBITTORRENT_WEBUI_PORT"])
 QBIT = f"http://qbittorrent:{QPORT}"
 ARRS = {  # app: (internal port, api version, root folder, qBittorrent category)
@@ -20,6 +21,8 @@ ARRS = {  # app: (internal port, api version, root folder, qBittorrent category)
 QUALITY = {"sonarr": "WEB-1080p", "radarr": "HD Bluray + WEB"}  # created by Recyclarr, see recyclarr.yml
 PROFILES = E.get("COMPOSE_PROFILES", "").split(",")  # optional parts that are switched on
 TR = E.get("UI_LANGUAGE", "tr") == "tr"
+AUTO_LOGIN = E.get("AUTO_LOGIN", "true").lower() in ("true", "1", "yes")
+HOME_NETWORKS = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7,fe80::/10"
 SUB_LANGS = [lang.strip() for lang in E.get("SUBTITLE_LANGUAGES", "tr,en").split(",") if lang.strip()]
 SUB_PROVIDERS = ["embeddedsubtitles", "turkcealtyaziorg", "yifysubtitles", "subtitlecat", "subf2m",
                  "gestdown", "tvsubtitles"]  # all work without an account
@@ -40,8 +43,21 @@ def call(method, url, body=None, headers=None, form=False, timeout=60):
     return json.loads(raw) if raw[:1] in (b"{", b"[") else raw.decode()
 
 
-def wait(url, headers=None):
-    for _ in range(300):  # first boot migrations are slow on Windows bind mounts
+def link(port):
+    """Address of an app as the browser sees it."""
+    return f"http://{E.get('HOMELAB_HOST') or 'localhost'}:{E[port]}"
+
+
+def host_names(app, current=()):
+    """Names an app may be opened with. Without a login it has to refuse all others, or a website could
+    reach it through the visitor's browser (DNS rebinding). Keeps names the user added."""
+    ours = [app, "localhost", "127.0.0.1", E.get("HOMELAB_HOST")]
+    return list(dict.fromkeys(n for n in (*(c.strip() for c in current), *ours) if n and n != "*"))
+
+
+def wait(url, headers=None, minutes=10):
+    end = time.time() + minutes * 60
+    while time.time() < end:  # first boot migrations are slow on Windows bind mounts
         with contextlib.suppress(OSError, RuntimeError):
             return call("GET", url, headers=headers)
         time.sleep(2)
@@ -89,6 +105,8 @@ def seed():
     own("/config/seerr", uid=1000, gid=1000)  # the Seerr image always runs as this user
     write_managed("/config/recyclarr/recyclarr.yml", open("/setup/recyclarr.yml", encoding="utf-8").read())
     write("/recyclarr/settings.yml", "server:\n  schedule:\n    cron: 0 5 * * *\n")
+    if not os.path.exists("/recyclarr/api-key"):
+        write("/recyclarr/api-key", os.urandom(32).hex() + "\n")
     write("/recyclarr/secrets.yml", "".join(f"{a}_apikey: {keys[a]}\n" for a in ("sonarr", "radarr")))
     homepage_config(keys)
     qconf = "/config/qbittorrent/qBittorrent/qBittorrent.conf"
@@ -121,9 +139,23 @@ def servarr(app, port, ver):
     api = lambda m, p, b=None, **kw: call(m, base + p, b, h, **kw)
     wait(base + "/system/status", h)
     host = api("GET", "/config/host")  # always rewritten so a changed STACK_PASSWORD propagates
-    host.update(authenticationMethod="forms", authenticationRequired="enabled",
+    names_before = host.get("allowedHosts")
+    host.update(authenticationMethod="forms",
+                authenticationRequired="disabledForLocalAddresses" if AUTO_LOGIN else "enabled",
                 username=USER, password=PASS, passwordConfirmation=PASS)
+    if AUTO_LOGIN:
+        host["allowedHosts"] = ",".join(host_names(app, (names_before or "").split(",")))
     api("PUT", f"/config/host/{host['id']}", host)
+    if host.get("allowedHosts") != names_before:  # only read when the app starts
+        started = api("GET", "/system/status")["startTime"]
+        api("POST", "/system/restart")
+        for _ in range(60):
+            time.sleep(2)
+            with contextlib.suppress(OSError, RuntimeError, TypeError):  # TypeError: a page instead of JSON
+                if api("GET", "/system/status")["startTime"] != started:
+                    break
+        else:
+            raise RuntimeError("did not come back after a restart")
     return api
 
 
@@ -133,7 +165,11 @@ def qbittorrent():
     if call("POST", QBIT + "/api/v2/auth/login", {"username": USER, "password": PASS}, form=True) == "Fails.":
         raise RuntimeError("login failed: existing qBittorrent install? put its password in STACK_PASSWORD")
     # stop seeding at ratio 1 so the *arrs can delete the finished torrent instead of keeping a second copy
-    prefs = {"save_path": "/data/torrents", "max_ratio_enabled": True, "max_ratio": 1, "max_ratio_act": 0}
+    prefs = {"save_path": "/data/torrents", "max_ratio_enabled": True, "max_ratio": 1, "max_ratio_act": 0,
+             "bypass_auth_subnet_whitelist_enabled": AUTO_LOGIN, "bypass_auth_subnet_whitelist": HOME_NETWORKS}
+    if AUTO_LOGIN:
+        names = call("GET", QBIT + "/api/v2/app/preferences")["web_ui_domain_list"].split(";")
+        prefs["web_ui_domain_list"] = ";".join(host_names("qbittorrent", names))
     call("POST", QBIT + "/api/v2/app/setPreferences", {"json": json.dumps(prefs)}, form=True)
     have = call("GET", QBIT + "/api/v2/torrents/categories")
     for *_, cat in ARRS.values():
@@ -204,8 +240,8 @@ def prowlarr():
 
 
 def recyclarr():
-    base, h = "http://recyclarr:7982/api/v1", {"Authorization": f"Bearer {E['RECYCLARR_API_KEY']}"}
-    wait("http://recyclarr:7983/readyz")  # downloads the TRaSH Guides before it answers
+    base, h = "http://recyclarr:7982/api/v1", {"Authorization": f"Bearer {open('/recyclarr/api-key').read().strip()}"}
+    wait("http://recyclarr:7983/readyz", minutes=5)  # downloads the TRaSH Guides before it answers
     job = call("POST", base + "/sync/jobs", {}, h)
     for _ in range(150):
         time.sleep(2)
@@ -246,6 +282,9 @@ def emby_api_key(h=None):
 
 def emby():
     h = emby_login()
+    conf = call("GET", EMBY + "/System/Configuration", headers=h)
+    if not conf.get("ServerName"):  # it shows the container's ID otherwise
+        call("POST", EMBY + "/System/Configuration", {**conf, "ServerName": "Homelab"}, h)
     have = {lib["Name"] for lib in call("GET", EMBY + "/Library/VirtualFolders", headers=h)}
     for name, kind, path in (("Movies", "movies", "/data/media/movies"), ("Shows", "tvshows", "/data/media/tv"),
                              ("Music", "music", "/data/media/music")):
@@ -271,11 +310,14 @@ def bazarr():
     base = "http://bazarr:6767/api"
     h = {"X-API-KEY": bazarr_key()}
     post = lambda form: call("POST", base + "/system/settings", form, h, form=True)
-    if not wait(base + "/system/settings", h)["general"]["enabled_providers"]:
+    general = wait(base + "/system/settings", h)["general"]
+    if AUTO_LOGIN:
+        post([("settings-general-allowed_hosts", n) for n in host_names("bazarr", general["allowed_hosts"])])
+    if not general["enabled_providers"]:
         post([("settings-general-enabled_providers", p) for p in SUB_PROVIDERS]
              + [("settings-subf2m-user_agent", "Mozilla/5.0")])
     # Bazarr md5-hashes the plain value on save; resent every run so a changed STACK_PASSWORD propagates
-    post([("settings-auth-type", "form"), ("settings-auth-username", USER), ("settings-auth-password", PASS)])
+    post([("settings-auth-type", "null" if AUTO_LOGIN else "form"), ("settings-auth-username", USER), ("settings-auth-password", PASS)])
     if not call("GET", base + "/system/languages/profiles", headers=h):
         items = [{"id": i, "language": lang, "hi": "False", "forced": "False", "audio_exclude": "False",
                   "audio_only_include": "False"} for i, lang in enumerate(SUB_LANGS, 1)]
@@ -288,26 +330,37 @@ def bazarr():
 
 def seerr():
     base = "http://seerr:5055/api/v1"
-    fresh = not wait(base + "/settings/public")["initialized"]
-    h = {}
+    public = wait(base + "/settings/public")
+    fresh, h = not public["initialized"], {}
     if fresh:
         # first Emby login becomes the Seerr admin; the session cookie authorizes the calls below
-        call("POST", base + "/auth/jellyfin", {"username": USER, "password": PASS, "hostname": "emby", "port": 8096,
-                                               "useSsl": False, "urlBase": "", "email": f"{USER}@local", "serverType": 3})
+        login = {"username": USER, "password": PASS}
+        if public["mediaServerType"] == 4:  # not set up yet; Seerr refuses these when an earlier run got this far
+            login.update(hostname="emby", port=8096, useSsl=False, urlBase="", email=f"{USER}@local", serverType=3)
+        call("POST", base + "/auth/jellyfin", login)
         for lib in call("POST", base + "/settings/jellyfin/library/sync"):
             call("PUT", f"{base}/settings/jellyfin/library/{lib['id']}", {"enabled": True})
     else:
         h = {"X-Api-Key": seerr_key()}
+    # links to Emby, Radarr and Sonarr on Seerr's pages; without these it uses names that only work inside Docker
+    ours = lambda url, port: not url or re.fullmatch(rf"http://[^/]+:{E[port]}", url)  # leave custom addresses alone
+    media = call("GET", base + "/settings/jellyfin", headers=h)
+    if ours(media["externalHostname"], "EMBY_HTTP_PORT") and media["externalHostname"] != link("EMBY_HTTP_PORT"):
+        call("POST", base + "/settings/jellyfin", {"externalHostname": link("EMBY_HTTP_PORT")}, h)
     for app in ("radarr", "sonarr"):
         port, ver, root, _ = ARRS[app]
+        url = link(f"{app.upper()}_PORT")
         have = call("GET", f"{base}/settings/{app}", headers=h)
-        if have and have[0]["activeProfileName"] != "Any":
-            continue  # chosen on an earlier run or by hand
+        if have and have[0]["activeProfileName"] != "Any":  # chosen on an earlier run or by hand
+            if ours(have[0].get("externalUrl"), f"{app.upper()}_PORT") and have[0].get("externalUrl") != url:
+                call("PUT", f"{base}/settings/{app}/{have[0]['id']}",
+                     {k: v for k, v in have[0].items() if k != "id"} | {"externalUrl": url}, h)
+            continue
         profiles = servarr(app, port, ver)("GET", "/qualityprofile")
         profile = next((p for p in profiles if p["name"] == QUALITY[app]), profiles[0])
         body = dict(name=app.title(), hostname=app, port=port, apiKey=apikey(app), useSsl=False, baseUrl="",
                     activeProfileId=profile["id"], activeProfileName=profile["name"], activeDirectory=root,
-                    is4k=False, isDefault=True, syncEnabled=True, preventSearch=False, tags=[], externalUrl="")
+                    is4k=False, isDefault=True, syncEnabled=True, preventSearch=False, tags=[], externalUrl=url)
         if app == "radarr":
             body["minimumAvailability"] = "released"
         else:
@@ -318,6 +371,7 @@ def seerr():
         else:
             call("POST", f"{base}/settings/{app}", body, h)
     if fresh:
+        call("POST", base + "/settings/main", {"locale": "tr" if TR else "en"})
         call("POST", base + "/settings/initialize")
 
 
@@ -342,11 +396,12 @@ IMMICH_LOGIN = f"{USER}@homelab.local"  # Immich signs in with an email address;
 
 def homepage_config(keys, emby_key=None):
     """Homepage reads plain YAML files, so the whole dashboard is generated. JSON is valid YAML."""
-    host = E.get("HOMELAB_HOST") or "localhost"
     t = lambda tr, en: tr if TR else en
 
     def tile(name, url, port, desc, widget=None, icon=None):
-        href = port if "://" in port else f"http://{host}:{E[port]}"
+        href = port if "://" in port else link(port)
+        if AUTO_LOGIN and name in ("Emby", "Seerr"):
+            href = f"{link('AUTOLOGIN_PORT')}/{name.lower()}"
         body = {"icon": f"{icon or name.lower()}.png", "href": href, "description": desc, "siteMonitor": url}
         if widget:
             body["widget"] = {"url": url, **widget}
@@ -423,10 +478,10 @@ def main():
     if sys.argv[1:] == ["seed"]:
         return seed()
     steps = [("qbittorrent", qbittorrent), *((a, lambda a=a: arr(a)) for a in ARRS),
-             ("prowlarr", prowlarr), ("recyclarr", recyclarr), ("bazarr", bazarr), ("emby", emby), ("seerr", seerr)]
+             ("bazarr", bazarr), ("emby", emby), ("recyclarr", recyclarr), ("seerr", seerr)]
     if "photos" in PROFILES:
         steps.append(("immich", immich))
-    steps.append(("homepage", homepage))
+    steps += [("homepage", homepage), ("prowlarr", prowlarr)]  # testing the indexers takes longest, so that goes last
     failed = []
     for name, fn in steps:  # one broken app must not block the rest
         print(f"-> {name}", flush=True)
