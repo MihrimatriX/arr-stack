@@ -225,7 +225,7 @@ services:
 
   qbittorrent:  # docker-compose.vpn.yml moves this one behind the VPN
     <<: *seeded
-    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    image: lscr.io/linuxserver/qbittorrent:5.3.2
     container_name: qbittorrent
     environment:
       <<: *lsio-env
