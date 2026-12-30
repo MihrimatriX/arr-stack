@@ -136,7 +136,7 @@ arr-stack/
 
 ## Good to know
 
-**Versions.** Apps that keep a database are pinned to an exact version, so an upgrade never arrives overnight. Watchtower only installs rebuilds of the same version. Dependabot opens a pull request when a new version comes out; `update` installs what is in the repo.
+**Versions.** Apps that keep a database are pinned to an exact version, so an upgrade never arrives overnight. Watchtower only installs rebuilds of the same version; `update` installs the pinned versions in the repo.
 
 **Backups** cover `config/` and `.env`, which includes your passwords. Movies, shows, and Immich photos are not included.
 
