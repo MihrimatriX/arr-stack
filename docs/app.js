@@ -324,8 +324,8 @@
       name: "GHCR & TRaSH Guides", nameEn: "GHCR & TRaSH Guides", badge: "Upstream", badgeEn: "Upstream",
       tr: "Watchtower'ın güvenlik yamalarını çektiği container kayıtları (lscr.io, ghcr.io) ve Recyclarr'ın her sabah eşitlediği TRaSH kalite kuralları.",
       en: "Container registries (lscr.io, ghcr.io) checked by Watchtower for security rebuilds, plus TRaSH Guides synced daily by Recyclarr.",
-      autoTr: ["Dependabot haftalık sürüm PR'ları açarak sürümleri güncel tutar"],
-      autoEn: ["Weekly Dependabot PRs keep pinned app versions up to date"],
+      autoTr: ["Sabitlenmiş uygulama sürümleri update komutuyla senin kontrolünde güncellenir"],
+      autoEn: ["Pinned app versions stay under your control via the update command"],
     },
   };
 

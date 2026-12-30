@@ -128,7 +128,7 @@ arr-stack/
 
 ## Bilmen gerekenler
 
-**Sürümler.** Veritabanı tutan uygulamalar belirli bir sürüme sabitlendi, yani gece habersiz bir sürüm yükseltmesi gelmiyor. Watchtower yalnızca aynı sürümün yenilenmiş imajlarını alıyor. Yeni sürüm çıkınca Dependabot bir pull request açıyor, `update` komutu da repodaki sürümleri kuruyor.
+**Sürümler.** Veritabanı tutan uygulamalar belirli bir sürüme sabitlendi, yani gece habersiz bir sürüm yükseltmesi gelmiyor. Watchtower yalnızca aynı sürümün yenilenmiş imajlarını alıyor; `update` komutu ise repodaki yeni sürümleri kuruyor.
 
 **Yedekler** `config/` klasörünü ve `.env` dosyasını kapsıyor, dolayısıyla şifrelerini de içeriyor. Filmler, diziler ve Immich fotoğrafları yedeğe dahil değil.
 
