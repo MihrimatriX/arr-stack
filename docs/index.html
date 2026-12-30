@@ -1,447 +1,1003 @@
 <!doctype html>
-<html lang="en">
+<html lang="tr" data-lang="tr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>arr-stack</title>
-<meta name="description" content="A self-configuring Docker media server: request, download, subtitle, and stream.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23f5b544'/><path d='M12 9l12 7-12 7z' fill='%23111'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #0d0f14; --panel: #151922; --line: #252b38; --text: #e7eaf0; --muted: #9aa3b5;
-    --accent: #f5b544; --accent-2: #5ec2ff;
-  }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #fbfaf7; --panel: #ffffff; --line: #e6e2d9; --text: #1b1d22; --muted: #5d6472;
-            --accent: #c47f00; --accent-2: #0a7bbf; }
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 16px/1.65 Inter, system-ui, sans-serif; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
-  a { color: var(--accent-2); }
-  code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
-  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-        padding: 16px; overflow-x: auto; font-size: 14px; line-height: 1.5; }
-  code { font-size: .92em; }
-  p { max-width: 70ch; }
-
-  /* language switch: everything tagged with the other language is hidden */
-  html[data-lang="en"] [lang="tr"], html[data-lang="tr"] [lang="en"] { display: none; }
-
-  nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 12px; }
-  .logo { font-weight: 800; letter-spacing: -.02em; text-decoration: none; color: var(--text); }
-  .logo span { color: var(--accent); }
-  .nav-right { display: flex; gap: 12px; align-items: center; }
-  .btn { display: inline-block; padding: 10px 18px; border-radius: 999px; text-decoration: none;
-         font-weight: 600; border: 1px solid var(--line); color: var(--text); background: var(--panel); cursor: pointer; font: inherit; }
-  .btn.primary { background: var(--accent); color: #111; border-color: var(--accent); }
-
-  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 32px 0 0; padding: 0; list-style: none; }
-  .toc a { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
-           font-size: .88rem; color: var(--muted); text-decoration: none; }
-  .toc a:hover { color: var(--text); border-color: var(--accent); }
-
-  header.hero { padding: 56px 0 40px; }
-  .hero h1 { font-size: clamp(2.2rem, 6vw, 3.8rem); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 20px; max-width: 14ch; }
-  .hero h1 em { font-style: normal; color: var(--accent); }
-  .hero p { font-size: 1.15rem; color: var(--muted); margin: 0 0 28px; }
-  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
-
-  section { padding: 56px 0; border-top: 1px solid var(--line); scroll-margin-top: 16px; }
-  h2 { font-size: 1.7rem; letter-spacing: -.02em; margin: 0 0 8px; }
-  h3 { letter-spacing: -.01em; }
-  .lead { color: var(--muted); margin: 0 0 28px; font-size: 1.05rem; }
-  .eyebrow { font: 600 .78rem/1 "JetBrains Mono", monospace; color: var(--accent); text-transform: uppercase;
-             letter-spacing: .08em; margin-bottom: 10px; }
-
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
-  .box h3 { margin: 0 0 8px; font-size: 1.05rem; }
-  .box p, .box li { color: var(--muted); font-size: .95rem; }
-  .box ul { margin: 0; padding-left: 20px; }
-
-  .flow { display: grid; gap: 12px; counter-reset: step; }
-  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 18px 64px; position: relative; }
-  .step::before { counter-increment: step; content: counter(step); position: absolute; left: 18px; top: 18px;
-                  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
-                  background: var(--accent); color: #111; font-weight: 800; font-size: 14px; }
-  .step h3 { margin: 0 0 4px; font-size: 1.05rem; }
-  .step p { margin: 0; color: var(--muted); font-size: .95rem; }
-  .step .who { font: 600 .8rem "JetBrains Mono", monospace; color: var(--accent-2); }
-
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px;
-          display: flex; gap: 14px; align-items: flex-start; }
-  .card img { width: 40px; height: 40px; flex: none; }
-  .card h3 { margin: 0; font-size: 1.05rem; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-  .card p { margin: 6px 0 0; color: var(--muted); font-size: .92rem; }
-  .port { font-family: "JetBrains Mono", monospace; font-size: .78rem; color: var(--accent); font-weight: 400; }
-
-  ul.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  ul.checks li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 14px 46px; position: relative; }
-  ul.checks li::before { content: "✓"; position: absolute; left: 18px; top: 14px; color: var(--accent); font-weight: 800; }
-  ul.checks b { display: block; margin-bottom: 2px; }
-  ul.checks span.d { color: var(--muted); font-size: .94rem; }
-
-  details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; }
-  summary { cursor: pointer; font-weight: 600; }
-  details p { color: var(--muted); margin: 10px 0 0; }
-
-  .note { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; color: var(--muted); margin: 20px 0 0; }
-
-  footer { padding: 32px 0 48px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); }
-
-  @media (max-width: 760px) {
-    .two { grid-template-columns: 1fr; }
-    header.hero { padding: 32px 0; }
-    .grid { grid-template-columns: 1fr; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const s = localStorage.getItem("color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch {}
+    try {
+      const l = localStorage.getItem("lang") || (navigator.language && navigator.language.toLowerCase().startsWith("tr") ? "tr" : "en");
+      document.documentElement.dataset.lang = l;
+      document.documentElement.lang = l;
+    } catch {}
+  </script>
+  <title>arr-stack — Self-configuring Docker Homelab &amp; Media Stack</title>
+  <meta name="description" content="One-command self-configuring Docker media server and homelab: Seerr, Emby, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, qBittorrent, Homepage, Tailscale, Gluetun VPN, Immich and Vaultwarden.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="arr-stack — Self-configuring Docker Homelab">
+  <meta property="og:description" content="Request a movie, show, or album. One command installs, wires, tests, backs up, and monitors the entire Docker media stack.">
+  <meta property="og:url" content="https://mihrimatrix.github.io/arr-stack/">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23f5b544'/><path d='M12 9l12 7-12 7z' fill='%2314120c'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="wrap">
+  <a class="skip-link" href="#main-content">
+    <span lang="tr">İçeriğe geç</span><span lang="en">Skip to content</span>
+  </a>
 
-<nav>
-  <a class="logo" href="#">arr<span>-</span>stack</a>
-  <div class="nav-right">
-    <button class="btn" id="lang" type="button">TR</button>
-    <a class="btn" href="https://github.com/MihrimatriX/arr-stack">GitHub</a>
-  </div>
-</nav>
+  <nav class="site-nav" aria-label="Main navigation">
+    <div class="wrap site-nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5L13.5 8 4 13.5V2.5z"/></svg>
+        </span>
+        <span>arr<span class="brand-dash">-</span>stack</span>
+      </a>
 
-<header class="hero">
-  <h1 lang="en">Your own media server, <em>set up for you.</em></h1>
-  <h1 lang="tr">Kendi medya sunucun, <em>kurulumu hazır.</em></h1>
-  <p lang="en">Ask for a movie, show, or album. The stack finds it, downloads it, adds subtitles, and puts it in a library you can watch on your TV, phone, or browser. One command installs the apps and connects them to each other.</p>
-  <p lang="tr">İzlemek istediğin filmi, diziyi ya da albümü seç. Sistem onu buluyor, indiriyor, altyazısını ekliyor ve kütüphanene koyuyor. Sen de TV'den, telefondan ya da tarayıcıdan izliyorsun. On bir uygulamanın birbirine bağlanması tek bir komutla hallediliyor.</p>
-  <div class="cta">
-    <a class="btn primary" href="#start"><span lang="en">Get started</span><span lang="tr">Hemen başla</span></a>
-    <a class="btn" lang="tr" href="rehber.html">Kullanım rehberi</a>
-    <a class="btn" href="https://github.com/MihrimatriX/arr-stack#readme">README</a>
-  </div>
-  <ul class="toc" lang="en">
-    <li><a href="#what">What it is</a></li><li><a href="#flow">How it works</a></li>
-    <li><a href="#boot">First boot</a></li><li><a href="#services">Apps</a></li>
-    <li><a href="#setup">Auto setup</a></li><li><a href="#start">Install</a></li>
-    <li><a href="#use">Daily use</a></li><li><a href="#faq">FAQ</a></li>
-  </ul>
-  <ul class="toc" lang="tr">
-    <li><a href="#what">Nedir?</a></li><li><a href="#flow">Nasıl çalışır?</a></li>
-    <li><a href="#boot">İlk açılış</a></li><li><a href="#services">Uygulamalar</a></li>
-    <li><a href="#setup">Otomatik ayarlar</a></li><li><a href="#start">Kurulum</a></li>
-    <li><a href="#use">Kullanım</a></li><li><a href="#faq">SSS</a></li>
-  </ul>
-</header>
+      <ul class="nav-links">
+        <li><a href="#map"><span lang="tr">Canlı Harita</span><span lang="en">Live Map</span></a></li>
+        <li><a href="#hardlink"><span lang="tr">Hardlink</span><span lang="en">Hardlinks</span></a></li>
+        <li><a href="#services"><span lang="tr">Servisler</span><span lang="en">Services</span></a></li>
+        <li><a href="#schedule"><span lang="tr">Otomasyon</span><span lang="en">Automation</span></a></li>
+        <li><a href="#start"><span lang="tr">Kurulum</span><span lang="en">Install</span></a></li>
+        <li><a href="#faq"><span lang="tr">SSS</span><span lang="en">FAQ</span></a></li>
+      </ul>
 
-<section id="what">
-  <div class="eyebrow" lang="en">The idea</div><div class="eyebrow" lang="tr">Fikir</div>
-  <h2 lang="en">What is this?</h2>
-  <h2 lang="tr">Bu proje ne yapıyor?</h2>
-  <div lang="en">
-    <p>There is a well-known family of open source apps, nicknamed the "*arr" apps (Sonarr, Radarr, Lidarr, Prowlarr), that together run a personal media library. Each one does a small job: one tracks TV shows, one tracks movies, one manages search sources. Put them together with a download client and a media server, and you get something close to a private streaming service that fills itself.</p>
-    <p>The catch is that these apps don't know about each other out of the box. Every guide asks you to copy API keys from one app to another, set folder paths, add download clients, and click through a first-run wizard in each UI. It's easy to get one setting wrong and spend an hour finding out why nothing downloads.</p>
-    <p>arr-stack packs all of them into one <code>docker-compose.yml</code> and adds a setup script that does that wiring for you. You run one command and get a system that already works. A settings page takes care of the rest.</p>
-  </div>
-  <div lang="tr">
-    <p>Kişisel medya kütüphanesi kurmak isteyenlerin sıkça kullandığı, "*arr" diye anılan açık kaynak uygulamalar var: Sonarr, Radarr, Lidarr, Prowlarr. Her birinin kendi görevi var. Biri dizileri, biri filmleri takip ediyor, bir diğeri arama kaynaklarını yönetiyor. Bunlara bir indirme programı ve bir medya sunucusu da eklenince, kendi kendini dolduran kişisel bir Netflix gibi bir şey ortaya çıkıyor.</p>
-    <p>İşin zor tarafı, bu uygulamaların kurulduklarında birbirinden haberi olmaması. Rehberlerin çoğu senden API anahtarlarını bir uygulamadan diğerine kopyalamanı, klasör yollarını girmeni, indirme programını tanıtmanı ve her uygulamanın kurulum ekranını tek tek geçmeni istiyor. Tek bir ayarı yanlış girmek, neden hiçbir şeyin inmediğini bulmak için saatler harcamana yetiyor.</p>
-    <p>arr-stack bu uygulamaların hepsini tek bir <code>docker-compose.yml</code> dosyasında topluyor. Yanına da bu bağlantıları senin yerine kuran bir script ekliyor. Sen tek bir komut çalıştırıyorsun, her şey çalışır durumda geliyor. Sonraki ayarları da tarayıcıdan yapıyorsun.</p>
-  </div>
-  <div class="two" style="margin-top:24px">
-    <div class="box" lang="en"><h3>Good fit if you</h3><ul>
-      <li>have a PC, mini PC, or home server that stays on</li>
-      <li>want movies, shows, and music in one library for the whole house</li>
-      <li>would rather not configure a dozen apps by hand</li>
-      <li>are fine running a few Docker commands</li></ul></div>
-    <div class="box" lang="tr"><h3>Kimler için uygun?</h3><ul>
-      <li>Sürekli açık kalan bir bilgisayarı, mini PC'si ya da ev sunucusu olanlar</li>
-      <li>Film, dizi ve müziği evdeki herkes için tek bir kütüphanede toplamak isteyenler</li>
-      <li>On bir uygulamayı tek tek ayarlamakla uğraşmak istemeyenler</li>
-      <li>Birkaç Docker komutu çalıştırmaktan çekinmeyenler</li></ul></div>
-    <div class="box" lang="en"><h3>What you get on day one</h3><ul>
-      <li>every app opens from the dashboard without a login</li>
-      <li>Movies, Shows, and Music libraries in Emby</li>
-      <li>a request page and a dashboard with a release calendar</li>
-      <li>Turkish and English subtitles by default</li></ul></div>
-    <div class="box" lang="tr"><h3>Kurulumdan hemen sonra</h3><ul>
-      <li>Uygulamalar ana sayfadan şifre sormadan açılıyor</li>
-      <li>Emby'de film, dizi ve müzik kütüphanelerin hazır oluyor</li>
-      <li>Bir istek sayfan ve yayın takvimli bir ana panelin oluyor</li>
-      <li>Altyazılar varsayılan olarak Türkçe ve İngilizce iniyor</li></ul></div>
-  </div>
-</section>
+      <div class="nav-actions">
+        <button class="btn icon-only" id="theme-toggle" type="button" aria-label="Toggle color theme">
+          <span class="theme-icon-dark" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </span>
+          <span class="theme-icon-light" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+        </button>
+        <button class="btn compact" id="lang-toggle" type="button">EN</button>
+        <a class="btn compact" href="rehber.html">
+          <span lang="tr">Rehber</span><span lang="en">TR Guide</span>
+        </a>
+        <a class="btn compact" href="https://github.com/MihrimatriX/arr-stack" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </div>
+  </nav>
 
-<section id="flow">
-  <div class="eyebrow" lang="en">The pipeline</div><div class="eyebrow" lang="tr">Akış</div>
-  <h2 lang="en">How a request travels</h2>
-  <h2 lang="tr">Bir istek nasıl ilerliyor?</h2>
-  <p class="lead" lang="en">Say you want to watch a movie that came out last month. Here is what happens after you click "Request".</p>
-  <p class="lead" lang="tr">Diyelim ki geçen ay vizyona girmiş bir filmi izlemek istiyorsun. "Request" düğmesine bastıktan sonra şunlar oluyor:</p>
-  <div class="flow">
-    <div class="step"><span class="who">Seerr</span>
-      <h3 lang="en">You ask for it</h3><h3 lang="tr">Filmi istiyorsun</h3>
-      <p lang="en">Seerr shows posters, trailers, and descriptions, much like a streaming app. You search for the movie and click Request. Anyone in the house with an Emby account can do this.</p>
-      <p lang="tr">Seerr, tıpkı bir dizi-film platformu gibi afişleri, fragmanları ve özetleri gösteriyor. Filmi aratıp "Request" düğmesine basıyorsun. Emby hesabı olan herkes bunu yapabiliyor.</p></div>
-    <div class="step"><span class="who">Radarr / Sonarr / Lidarr</span>
-      <h3 lang="en">The right app takes over</h3><h3 lang="tr">İş ilgili uygulamaya geçiyor</h3>
-      <p lang="en">Movies go to Radarr, shows to Sonarr, music to Lidarr. The app adds the title to its watch list and decides what quality it wants. For a show, Sonarr will keep watching for new episodes as long as the show is monitored.</p>
-      <p lang="tr">Filmlerle Radarr, dizilerle Sonarr, müzikle Lidarr ilgileniyor. Uygulama içeriği takip listesine alıyor ve hangi kalitede indireceğine karar veriyor. Dizilerde Sonarr, takibi bırakmadığın sürece yeni çıkan bölümleri de kendiliğinden indiriyor.</p></div>
-    <div class="step"><span class="who">Prowlarr + FlareSolverr</span>
-      <h3 lang="en">It searches</h3><h3 lang="tr">Arama yapılıyor</h3>
-      <p lang="en">Prowlarr keeps the list of indexers (the sites that list releases) and searches all of them at once. Some sites sit behind a Cloudflare check; FlareSolverr opens those in a headless browser so the search still works.</p>
-      <p lang="tr">Prowlarr, indexer'ların (yani içerikleri listeleyen sitelerin) listesini tutuyor ve hepsinde aynı anda arama yapıyor. Bazı siteler Cloudflare korumasının arkasında. FlareSolverr bu siteleri arka planda bir tarayıcıyla açıyor, böylece arama takılmadan devam ediyor.</p></div>
-    <div class="step"><span class="who">qBittorrent</span>
-      <h3 lang="en">It downloads</h3><h3 lang="tr">İndirme başlıyor</h3>
-      <p lang="en">Radarr picks the best result and hands it to qBittorrent under the <code>movies</code> category, so the file lands in <code>data/torrents/movies</code>. Seeding stops at ratio 1.</p>
-      <p lang="tr">Radarr en iyi sonucu seçip <code>movies</code> kategorisiyle qBittorrent'e gönderiyor. Dosya <code>data/torrents/movies</code> klasörüne iniyor. Paylaşım oranı 1'e ulaşınca seed duruyor.</p></div>
-    <div class="step"><span class="who">Radarr + Bazarr</span>
-      <h3 lang="en">It gets tidied up</h3><h3 lang="tr">Dosya düzenleniyor</h3>
-      <p lang="en">When the download is done, Radarr links the file into <code>data/media/movies</code> with a clean name like <code>Movie Title (2026)</code>. Bazarr notices the new file and fetches subtitles in your languages.</p>
-      <p lang="tr">İndirme bitince Radarr dosyayı <code>Film Adı (2026)</code> gibi düzgün bir isimle <code>data/media/movies</code> klasörüne bağlıyor; dosya diskte iki kez yer kaplamıyor. Bazarr yeni dosyayı fark edip seçtiğin dillerde altyazı indiriyor.</p></div>
-    <div class="step"><span class="who">Emby</span>
-      <h3 lang="en">You watch it</h3><h3 lang="tr">İzlemeye hazır</h3>
-      <p lang="en">Radarr tells Emby to rescan its library. The movie shows up with poster and metadata, ready to play in a browser or in the Emby apps for TV, phone, and tablet.</p>
-      <p lang="tr">Radarr, Emby'ye kütüphaneyi yeniden taramasını söylüyor. Film afişi ve bilgileriyle birlikte kütüphanede beliriyor. Artık tarayıcıdan ya da TV, telefon ve tabletteki Emby uygulamasından izleyebilirsin.</p></div>
-  </div>
-</section>
+  <main id="main-content">
+    <!-- HERO -->
+    <header class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span lang="tr">DOCKER COMPOSE · TEK KOMUT · KENDİNE BAKAN EV SUNUCUSU</span>
+            <span lang="en">DOCKER COMPOSE · ONE COMMAND · SELF-HEALING HOMELAB</span>
+          </div>
+          <h1>
+            <span lang="tr">Kendi medya sunucun, <em>kurulumu hazır.</em></span>
+            <span lang="en">Your own media server, <em>wired for you.</em></span>
+          </h1>
+          <p class="hero-lead">
+            <span lang="tr">İzlemek istediğin filmi, diziyi ya da albümü seç. Sistem içeriği buluyor, indiriyor, Türkçe/İngilizce altyazısını ekliyor ve kütüphanene yerleştiriyor. Tek komut tüm uygulamaları kurup API anahtarlarıyla birbirine bağlıyor, bağlantıları test ediyor ve gece bakımını otomatik yürütüyor.</span>
+            <span lang="en">Request a movie, show, or album. The stack finds it, downloads it, grabs subtitles, hardlinks it cleanly into Emby, and keeps itself healthy. One command wires every API key, runs end-to-end checks, and handles nightly backups and security rebuilds.</span>
+          </p>
+          <div class="hero-cta">
+            <a class="btn primary" href="#map">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 11.2L16.5 7M7.5 12.8L16.5 17"/></svg>
+              <span lang="tr">Canlı mimariyi keşfet</span><span lang="en">Explore live map</span>
+            </a>
+            <a class="btn" href="#start">
+              <span lang="tr">Hemen kur</span><span lang="en">Quick install</span>
+            </a>
+            <a class="btn" href="rehber.html">
+              <span lang="tr">Kullanım rehberi</span><span lang="en">Handbook (TR)</span>
+            </a>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric">
+              <span class="metric-val">16+4</span>
+              <span class="metric-lbl"><span lang="tr">Çekirdek + isteğe bağlı servis</span><span lang="en">Core + optional services</span></span>
+            </div>
+            <div class="metric">
+              <span class="metric-val">1x</span>
+              <span class="metric-lbl"><span lang="tr">Hardlink ile disk kullanımı</span><span lang="en">Disk footprint via hardlinks</span></span>
+            </div>
+            <div class="metric">
+              <span class="metric-val">60s</span>
+              <span class="metric-lbl"><span lang="tr">Watchdog sağlık kontrolü</span><span lang="en">Watchdog health cycle</span></span>
+            </div>
+            <div class="metric">
+              <span class="metric-val">04:00</span>
+              <span class="metric-lbl"><span lang="tr">Otomatik gece yedeği</span><span lang="en">Nightly config backup</span></span>
+            </div>
+          </div>
+        </div>
 
-<section id="boot">
-  <div class="eyebrow" lang="en">Under the hood</div><div class="eyebrow" lang="tr">Arka planda</div>
-  <h2 lang="en">What happens on the first boot</h2>
-  <h2 lang="tr">İlk açılışta neler oluyor?</h2>
-  <p class="lead" lang="en">Two short-lived helper containers run <code>setup/bootstrap.py</code>. They do their work in a fixed order and then remove themselves.</p>
-  <p class="lead" lang="tr"><code>setup/bootstrap.py</code> script'ini, işi bitince kapanan iki yardımcı container çalıştırıyor. Adımlar her zaman aynı sırayla ilerliyor ve sonunda bu container'lar kendilerini siliyor.</p>
-  <div class="flow">
-    <div class="step"><span class="who">arr-seed</span>
-      <h3 lang="en">Config files are written first</h3><h3 lang="tr">Önce ayar dosyaları yazılıyor</h3>
-      <p lang="en">Before any app starts, arr-seed generates API keys for Sonarr, Radarr, Lidarr, and Prowlarr and writes them into their config files. It also writes the qBittorrent login and tells Bazarr where Sonarr and Radarr are. Knowing the keys up front means nothing has to be copied later.</p>
-      <p lang="tr">Uygulamalar daha açılmadan arr-seed devreye giriyor. Sonarr, Radarr, Lidarr ve Prowlarr için API anahtarlarını üretip ayar dosyalarına yazıyor. qBittorrent'in giriş bilgilerini de yazıyor ve Bazarr'a Sonarr ile Radarr'ın adresini veriyor. Anahtarlar en baştan belli olduğu için sonradan hiçbir şeyi kopyalamak gerekmiyor.</p></div>
-    <div class="step"><span class="who">install.ps1 / install.sh</span>
-      <h3 lang="en">The apps start</h3><h3 lang="tr">Uygulamalar açılıyor</h3>
-      <p lang="en">The apps that depend on those files wait until arr-seed has finished, then start with the keys already in place. The first start can take a few minutes while each app sets up its database.</p>
-      <p lang="tr">Bu dosyalara ihtiyacı olan uygulamalar arr-seed'in işini bitirmesini bekliyor, sonra anahtarları hazır bulup açılıyor. Her uygulama ilk açılışta kendi veritabanını oluşturduğu için bu birkaç dakika sürebilir.</p></div>
-    <div class="step"><span class="who">arr-setup</span>
-      <h3 lang="en">Everything gets connected</h3><h3 lang="tr">Uygulamalar birbirine bağlanıyor</h3>
-      <p lang="en">arr-setup waits for each app to answer, then goes through them one by one over their APIs: qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, Bazarr, Emby, Seerr, Homepage. If one step fails, it logs the error and moves on to the next.</p>
-      <p lang="tr">arr-setup her uygulamanın yanıt vermesini bekliyor, ardından API'leri üzerinden sırayla hepsini ayarlıyor: qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, Bazarr, Emby, Seerr ve Homepage. Bir adımda hata çıkarsa bunu loga yazıp bir sonrakine geçiyor.</p></div>
-    <div class="step"><span class="who">cleanup</span>
-      <h3 lang="en">The helpers remove themselves</h3><h3 lang="tr">Yardımcı container'lar siliniyor</h3>
-      <p lang="en">If every step worked, arr-seed and arr-setup delete their own containers so they don't clutter Docker Desktop. If something failed, arr-setup stays so you can read <code>docker logs arr-setup</code>.</p>
-      <p lang="tr">Her şey yolunda gittiyse arr-seed ve arr-setup, Docker Desktop'ta boşuna yer kaplamasınlar diye kendilerini siliyor. Bir sorun çıktıysa arr-setup silinmiyor; <code>docker logs arr-setup</code> komutuyla ne olduğuna bakabilirsin.</p></div>
-  </div>
-  <p class="note" lang="en">The script checks before it changes anything, so running the installer again is safe. It adds what's missing and leaves the rest alone.</p>
-  <p class="note" lang="tr">Script bir ayarı değiştirmeden önce mevcut duruma bakıyor. Bu yüzden kurulumu istediğin kadar tekrar çalıştırabilirsin. Yalnızca eksik olanları tamamlıyor, geri kalan her şeyi olduğu gibi bırakıyor.</p>
-</section>
+        <aside class="terminal-card" aria-label="First-boot installer replay">
+          <div class="terminal-head">
+            <div class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="terminal-title">arr-stack — install &amp; check</span>
+            <button class="btn compact" id="replay-term" type="button">
+              <span lang="tr">Tekrar oynat</span><span lang="en">Replay</span>
+            </button>
+          </div>
+          <div class="terminal-body" id="hero-terminal" aria-live="polite"></div>
+        </aside>
+      </div>
+    </header>
 
-<section id="services">
-  <div class="eyebrow" lang="en">The apps</div><div class="eyebrow" lang="tr">Uygulamalar</div>
-  <h2 lang="en">What's inside</h2>
-  <h2 lang="tr">Neler var?</h2>
-  <p class="lead" lang="en">Every app runs in its own Docker container. The number is the port: open <code>http://localhost:PORT</code> in a browser on the same machine. <a href="https://github.com/MihrimatriX/arr-stack/blob/main/SERVICES.md">More detail per app</a>.</p>
-  <p class="lead" lang="tr">Her uygulama kendi Docker container'ında çalışıyor. Yanındaki numara port numarası; aynı bilgisayardan tarayıcıda <code>http://localhost:PORT</code> adresini açman yeterli. <a href="https://github.com/MihrimatriX/arr-stack/blob/main/SERVICES.md">Her uygulamanın ayrıntıları</a>.</p>
-  <div class="grid" id="service-grid"></div>
-</section>
+    <!-- INTERACTIVE ARCHITECTURE MAP -->
+    <section class="band" id="map">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">
+              <span lang="tr">ETKİLEŞİMLİ MİMARİ HARİTASI</span>
+              <span lang="en">INTERACTIVE ARCHITECTURE MAP</span>
+            </div>
+            <h2>
+              <span lang="tr">Sistemin tamamı canlı akışla nasıl çalışır?</span>
+              <span lang="en">How every container connects in real time</span>
+            </h2>
+            <p class="section-lead">
+              <span lang="tr">Bir senaryo seçip veri paketlerinin yolculuğunu izle, isteğe bağlı VPN / Tailscale modüllerini harita üzerinde açıp kapat ve ayrıntı görmek için herhangi bir servise tıkla.</span>
+              <span lang="en">Pick a scenario to watch live data flows, toggle optional VPN or Tailscale modules directly on the topology, and click any node to inspect its container, port, and auto-wired setup.</span>
+            </p>
+          </div>
+        </div>
 
-<section id="setup">
-  <div class="eyebrow" lang="en">Auto setup</div><div class="eyebrow" lang="tr">Otomatik ayarlar</div>
-  <h2 lang="en">What you don't have to configure</h2>
-  <h2 lang="tr">Senin uğraşmana gerek kalmayanlar</h2>
-  <p class="lead" lang="en">These are the steps a typical guide walks you through by hand. Here the script does them.</p>
-  <p class="lead" lang="tr">Kurulum rehberlerinde elle yapman istenen adımların hepsini burada script yapıyor.</p>
-  <ul class="checks" lang="en">
-    <li><b>One login everywhere</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr, and Emby all use <code>STACK_USER</code> and <code>STACK_PASSWORD</code>. Seerr signs you in with the same Emby account. Opened from Homepage at home, none of them ask for it, unless you set <code>AUTO_LOGIN=false</code>.</span></li>
-    <li><b>Download client and folders</b><span class="d">Each *arr app gets qBittorrent as its download client with its own category (<code>tv</code>, <code>movies</code>, <code>music</code>) and its library folder as the root folder.</span></li>
-    <li><b>Indexers</b><span class="d">Prowlarr is linked to Sonarr, Radarr, and Lidarr with full sync, so any indexer you add there shows up in all three. The indexers listed in <code>PROWLARR_INDEXERS</code> are added for you. One that fails its connection test is skipped with a message in the log.</span></li>
-    <li><b>Cloudflare</b><span class="d">FlareSolverr is added to Prowlarr as a proxy and every indexer is tagged to use it when a site asks for a Cloudflare check.</span></li>
-    <li><b>Subtitles</b><span class="d">Bazarr is linked to Sonarr and Radarr, gets a language profile from <code>SUBTITLE_LANGUAGES</code> (default Turkish, then English), and turns on providers that work without an account, including turkcealtyazi.org, YIFY Subtitles, and Gestdown.</span></li>
-    <li><b>Media server</b><span class="d">Emby's startup wizard is completed with your login, and Movies, Shows, and Music libraries are created. Each *arr app tells Emby to rescan after an import, which matters on Windows where Docker doesn't pass file change events through.</span></li>
-    <li><b>Requests</b><span class="d">Seerr connects to Emby and imports its libraries, then links Radarr for movies and Sonarr for shows with their default quality profile.</span></li>
-    <li><b>Dashboard</b><span class="d">Homepage gets a tile for every app with live numbers and a status check, links that work from any device at home, and a calendar of upcoming releases.</span></li>
-  </ul>
-  <ul class="checks" lang="tr">
-    <li><b>Her yerde aynı giriş bilgileri</b><span class="d">Sonarr, Radarr, Lidarr, Prowlarr, qBittorrent, Bazarr ve Emby'ye aynı <code>STACK_USER</code> ve <code>STACK_PASSWORD</code> ile giriyorsun. Seerr'e de aynı Emby hesabınla giriş yapıyorsun. Evde ana sayfadan açtığında hiçbiri bunu sormuyor; sorsun istersen <code>AUTO_LOGIN=false</code> yap.</span></li>
-    <li><b>İndirme programı ve klasörler</b><span class="d">Her *arr uygulamasına indirme programı olarak qBittorrent ekleniyor, her biri kendi kategorisini (<code>tv</code>, <code>movies</code>, <code>music</code>) kullanıyor. Kütüphane klasörleri de hazır tanımlanıyor.</span></li>
-    <li><b>Indexer'lar</b><span class="d">Prowlarr, Sonarr, Radarr ve Lidarr'a bağlanıyor ve tam senkronize çalışıyor. Prowlarr'a eklediğin her indexer üç uygulamada da otomatik olarak görünüyor. <code>PROWLARR_INDEXERS</code> içinde yazanlar baştan ekleniyor. Bağlantı testini geçemeyen olursa atlanıyor ve loga not düşülüyor.</span></li>
-    <li><b>Cloudflare</b><span class="d">FlareSolverr, Prowlarr'a proxy olarak ekleniyor. Bir site Cloudflare doğrulaması isterse tüm indexer'lar otomatik olarak onu kullanıyor.</span></li>
-    <li><b>Altyazılar</b><span class="d">Bazarr, Sonarr ve Radarr'a bağlanıyor ve <code>SUBTITLE_LANGUAGES</code> ayarına göre bir dil profili oluşturuyor (varsayılan olarak önce Türkçe, sonra İngilizce). turkcealtyazi.org, YIFY Subtitles ve Gestdown gibi üyelik istemeyen sağlayıcılar açılıyor.</span></li>
-    <li><b>Medya sunucusu</b><span class="d">Emby'nin ilk kurulum ekranı senin bilgilerinle geçiliyor, film, dizi ve müzik kütüphaneleri oluşturuluyor. *arr uygulamaları her yeni dosyadan sonra Emby'ye kütüphaneyi taratıyor. Bu özellikle Windows'ta önemli, çünkü orada Docker yeni eklenen dosyaları container'a haber vermiyor.</span></li>
-    <li><b>İstekler</b><span class="d">Seerr, Emby'ye bağlanıp kütüphaneleri içeri alıyor. Ardından filmler için Radarr'ı, diziler için Sonarr'ı varsayılan kalite profilleriyle bağlıyor.</span></li>
-    <li><b>Ana panel</b><span class="d">Homepage'de her uygulama için durumunu ve güncel sayılarını gösteren bir kart hazırlanıyor. Bağlantılar evdeki her cihazdan çalışıyor, yaklaşan yayınlar da takvimde görünüyor.</span></li>
-  </ul>
-</section>
+        <div class="ip-strip">
+          <label for="lan-ip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <span lang="tr">Sunucu LAN IP</span><span lang="en">Server LAN IP</span>
+          </label>
+          <input id="lan-ip" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="192.168.1.20">
+          <span class="ip-hint">
+            <span lang="tr">Sunucunun IP adresini yazarsan harita detayları ve servis kartlarındaki tüm bağlantılar anında tıklanabilir hale gelir.</span>
+            <span lang="en">Enter your server IP to turn every port in the inspector and service catalog into a live clickable LAN link.</span>
+          </span>
+        </div>
 
-<section id="start">
-  <div class="eyebrow" lang="en">Install</div><div class="eyebrow" lang="tr">Kurulum</div>
-  <h2 lang="en">Install</h2>
-  <h2 lang="tr">Kurulum</h2>
-  <p class="lead" lang="en">You need Docker: Docker Desktop on Windows or macOS, Docker Engine on Linux. The app images take about 7 GB. Leave room for your library too; it lives in the <code>data</code> folder unless you set another <code>DATA_ROOT</code> in <code>.env</code>.</p>
-  <p class="lead" lang="tr">İhtiyacın olan tek şey Docker: Windows ve macOS'ta Docker Desktop, Linux'ta Docker Engine. Diskte kütüphanen için yer ayırmayı unutma. <code>.env</code> dosyasında başka bir yer belirtmediğin sürece indirmeler de medya dosyaları da proje klasöründe tutuluyor.</p>
-<pre><code>git clone https://github.com/MihrimatriX/arr-stack.git && cd arr-stack
-# Windows (PowerShell)
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-# Linux, macOS
+        <div class="map-shell" id="map-shell">
+          <div class="map-toolbar">
+            <div class="scenario-bar" role="group" aria-label="Simulation scenarios">
+              <button type="button" class="pill-btn active" data-scenario="request" aria-pressed="true">
+                <span lang="tr">1. İstek → İzleme</span><span lang="en">1. Request → Stream</span>
+              </button>
+              <button type="button" class="pill-btn" data-scenario="boot" aria-pressed="false">
+                <span lang="tr">2. İlk Kurulum</span><span lang="en">2. First Boot</span>
+              </button>
+              <button type="button" class="pill-btn" data-scenario="nightly" aria-pressed="false">
+                <span lang="tr">3. Gece Bakımı</span><span lang="en">3. Nightly Upkeep</span>
+              </button>
+              <button type="button" class="pill-btn" data-scenario="remote" aria-pressed="false">
+                <span lang="tr">4. Uzaktan &amp; VPN</span><span lang="en">4. Remote &amp; VPN</span>
+              </button>
+            </div>
+
+            <div class="map-toggles" role="group" aria-label="Optional modules">
+              <label class="toggle-chip" id="chip-vpn">
+                <input type="checkbox" id="opt-vpn">
+                <span>Gluetun VPN</span>
+              </label>
+              <label class="toggle-chip is-on" id="chip-tailscale">
+                <input type="checkbox" id="opt-tailscale" checked>
+                <span>Tailscale</span>
+              </label>
+              <label class="toggle-chip" id="chip-extras">
+                <input type="checkbox" id="opt-extras">
+                <span>Immich &amp; Vaultwarden</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="map-stage-grid">
+            <div class="map-canvas-wrap">
+              <svg class="arch-svg" id="arch-svg" viewBox="0 0 1040 818" role="img" aria-labelledby="svg-title svg-desc">
+                <title id="svg-title">arr-stack Interactive Homelab Architecture Map</title>
+                <desc id="svg-desc">Interactive topology of devices, router, Tailscale remote tunnel, Docker Compose server services, storage folders, background upkeep containers, and internet services.</desc>
+
+                <defs>
+                  <marker id="arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M0 1.5L9 5 0 8.5z" fill="var(--line-strong)"/>
+                  </marker>
+                  <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                    <path d="M0 1.5L9 5 0 8.5z" fill="var(--amber)"/>
+                  </marker>
+                  <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                    <path d="M0 1.5L9 5 0 8.5z" fill="var(--sky)"/>
+                  </marker>
+                  <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                    <path d="M0 1.5L9 5 0 8.5z" fill="var(--emerald)"/>
+                  </marker>
+                  <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                    <path d="M0 1.5L9 5 0 8.5z" fill="var(--teal)"/>
+                  </marker>
+                </defs>
+
+                <!-- ZONE CONTAINERS -->
+                <!-- Server Zone -->
+                <rect class="zone-server" x="16" y="162" width="768" height="640" rx="16"/>
+                <text class="zone-title" x="34" y="187" data-i18n="map_server">SUNUCU · DOCKER COMPOSE STACK</text>
+                <text class="zone-sub" x="34" y="294" data-i18n="map_pipeline">OTOMASYON &amp; DEPOLAMA AKIŞI</text>
+                <text class="zone-sub" x="34" y="625" data-i18n="map_upkeep">ARKA PLAN BAKIM &amp; OTOMATİK KURULUM</text>
+
+                <!-- Internet Zone -->
+                <rect class="zone-box" x="814" y="162" width="210" height="640" rx="16"/>
+                <text class="zone-title" x="832" y="187" data-i18n="map_internet">İNTERNET</text>
+                <text class="zone-sub" x="832" y="205" data-i18n="map_internet_sub">DIŞ BAĞLANTILAR</text>
+
+                <!-- *arr Group Frame -->
+                <rect x="268" y="308" width="190" height="150" rx="12" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/>
+
+                <!-- EDGES LAYER -->
+                <g id="svg-edges">
+                  <!-- Home LAN -->
+                  <path id="e-wifi" class="edge" d="M 306 64 H 362" marker-start="url(#arr-muted)" marker-end="url(#arr-muted)"/>
+                  <path id="e-lan" class="edge" d="M 479 112 V 162" marker-end="url(#arr-muted)"/>
+                  <path id="e-lan-seerr" class="edge" d="M 479 162 V 184 H 398 V 206" marker-end="url(#arr-muted)"/>
+                  <path id="e-emby-lan" class="edge" d="M 100 206 V 140 H 479 V 112" marker-end="url(#arr-muted)"/>
+
+                  <!-- Tailscale Remote -->
+                  <path id="e-ts-in" class="edge edge-dashed" d="M 847 112 V 140 H 696 V 206" marker-end="url(#arr-muted)"/>
+                  <path id="e-ts-vw" class="edge edge-dashed" d="M 764 235 H 776 V 742 H 764" marker-end="url(#arr-muted)"/>
+
+                  <!-- Request Pipeline -->
+                  <path id="e-seerr-arr" class="edge" d="M 398 264 V 286 H 363 V 308" marker-end="url(#arr-muted)"/>
+                  <path id="e-arr-prowlarr" class="edge" d="M 458 332 H 538" marker-end="url(#arr-muted)"/>
+                  <path id="e-prowlarr-flare" class="edge" d="M 651 358 V 370" marker-end="url(#arr-muted)"/>
+                  <path id="e-prowlarr-net" class="edge" d="M 764 332 H 830" marker-end="url(#arr-muted)"/>
+                  <path id="e-flare-net" class="edge" d="M 764 392 H 797 V 344 H 830" marker-end="url(#arr-muted)"/>
+
+                  <path id="e-arr-qbit" class="edge" d="M 458 434 H 498 V 458 H 538" marker-end="url(#arr-muted)"/>
+                  <path id="e-qbit-net-direct" class="edge" d="M 764 458 H 830" marker-end="url(#arr-muted)"/>
+                  <path id="e-qbit-gluetun" class="edge edge-dashed" d="M 651 484 V 496" marker-end="url(#arr-muted)"/>
+                  <path id="e-gluetun-net-vpn" class="edge edge-dashed" d="M 764 518 H 797 V 468 H 830" marker-end="url(#arr-muted)"/>
+
+                  <path id="e-qbit-torrents" class="edge" d="M 538 470 H 498 V 523 H 458" marker-end="url(#arr-muted)"/>
+                  <path id="e-hardlink" class="edge" d="M 268 523 H 194" marker-end="url(#arr-muted)"/>
+                  <path id="e-bazarr-net" class="edge" d="M 764 578 H 830" marker-end="url(#arr-muted)"/>
+                  <path id="e-bazarr-media" class="edge" d="M 538 578 H 194" marker-end="url(#arr-muted)"/>
+                  <path id="e-media-emby" class="edge" d="M 113 308 V 264" marker-end="url(#arr-muted)"/>
+
+                  <!-- Upkeep, Boot & Backup -->
+                  <path id="e-config-backup" class="edge" d="M 182 742 H 242" marker-end="url(#arr-muted)"/>
+                  <path id="e-backup-dir" class="edge" d="M 398 688 V 700 H 317 V 712" marker-end="url(#arr-muted)"/>
+                  <path id="e-watchdog-ntfy" class="edge" d="M 249 688 V 700 H 797 V 661 H 830" marker-end="url(#arr-muted)"/>
+                  <path id="e-watchtower-reg" class="edge" d="M 547 688 V 705 H 797 V 742 H 830" marker-end="url(#arr-muted)"/>
+                  <path id="e-recyclarr-arr" class="edge" d="M 100 634 V 614 H 232 V 382 H 268" marker-end="url(#arr-muted)"/>
+                  <path id="e-boot-config" class="edge" d="M 696 688 V 700 H 107 V 712" marker-end="url(#arr-muted)"/>
+                  <path id="e-panel-watchdog" class="edge" d="M 547 264 V 286 H 516 V 616 H 249 V 634" marker-end="url(#arr-muted)"/>
+                </g>
+
+                <!-- NODES LAYER -->
+                <g id="svg-nodes">
+                  <!-- Top Row: Devices & Network -->
+                  <g class="node" data-node="home-devices" tabindex="0" role="button" aria-label="Home Devices">
+                    <rect class="node-bg" x="16" y="16" width="290" height="96" rx="14"/>
+                    <text class="node-name" x="34" y="42" data-i18n="n_home_title">Evdeki Cihazlar</text>
+                    <text class="node-meta" x="34" y="64" data-i18n="n_home_l1">TV: Emby uygulaması</text>
+                    <text class="node-meta" x="34" y="82" data-i18n="n_home_l2">Telefon &amp; PC: Tarayıcı + Emby</text>
+                    <text class="node-meta" x="34" y="100" data-i18n="n_home_l3">Aynı ev Wi-Fi / LAN ağı</text>
+                  </g>
+
+                  <g class="node" data-node="router" tabindex="0" role="button" aria-label="Home Router">
+                    <rect class="node-bg" x="362" y="16" width="234" height="96" rx="14"/>
+                    <text class="node-name" x="380" y="42" data-i18n="n_router_title">Modem / Yerel Ağ</text>
+                    <text class="node-meta" x="380" y="64" data-i18n="n_router_l1">Statik DHCP önerilir</text>
+                    <text class="node-meta" x="380" y="82" data-i18n="n_router_l2">Dışarıya port açılmaz</text>
+                    <text class="node-meta svg-mono" x="380" y="100" id="svg-lan-label">http://SUNUCU-IP:port</text>
+                  </g>
+
+                  <g class="node node-opt" data-node="away-phone" data-opt-group="tailscale" tabindex="0" role="button" aria-label="Away from home">
+                    <rect class="node-bg" x="670" y="16" width="354" height="96" rx="14"/>
+                    <text class="node-name" x="688" y="42" data-i18n="n_away_title">Ev Dışındayken (Tailscale)</text>
+                    <text class="node-meta" x="688" y="64" data-i18n="n_away_l1">Şifreli WireGuard mesh tüneli</text>
+                    <text class="node-meta" x="688" y="82" data-i18n="n_away_l2">Evdeki LAN adresleri aynen çalışır</text>
+                    <text class="node-meta" x="688" y="100" data-i18n="n_away_l3">Modemde port yönlendirme gerektirmez</text>
+                  </g>
+
+                  <!-- Server Row A: Everyday Apps -->
+                  <g class="node" data-node="emby" tabindex="0" role="button" aria-label="Emby">
+                    <rect class="node-bg" x="32" y="206" width="136" height="58" rx="10"/>
+                    <text class="node-name" x="44" y="229">Emby</text>
+                    <text class="node-port" x="158" y="229">:8096</text>
+                    <text class="node-meta" x="44" y="249" data-i18n="n_emby_sub">Medya oynatıcı</text>
+                  </g>
+
+                  <g class="node" data-node="homepage" tabindex="0" role="button" aria-label="Homepage">
+                    <rect class="node-bg" x="181" y="206" width="136" height="58" rx="10"/>
+                    <text class="node-name" x="193" y="229">Homepage</text>
+                    <text class="node-port" x="307" y="229">:7575</text>
+                    <text class="node-meta" x="193" y="249" data-i18n="n_homepage_sub">Ana panel &amp; takvim</text>
+                  </g>
+
+                  <g class="node" data-node="seerr" tabindex="0" role="button" aria-label="Seerr">
+                    <rect class="node-bg" x="330" y="206" width="136" height="58" rx="10"/>
+                    <text class="node-name" x="342" y="229">Seerr</text>
+                    <text class="node-port" x="456" y="229">:5055</text>
+                    <text class="node-meta" x="342" y="249" data-i18n="n_seerr_sub">Film / dizi iste</text>
+                  </g>
+
+                  <g class="node" data-node="panel" tabindex="0" role="button" aria-label="Settings Panel and Autologin">
+                    <rect class="node-bg" x="479" y="206" width="136" height="58" rx="10"/>
+                    <text class="node-name" x="491" y="229" data-i18n="n_panel_name">Ayarlar</text>
+                    <text class="node-port" x="605" y="229">:7577</text>
+                    <text class="node-meta" x="491" y="249">+ autologin :7576</text>
+                  </g>
+
+                  <g class="node node-opt" data-node="tailscale" data-opt-group="tailscale" tabindex="0" role="button" aria-label="Tailscale">
+                    <rect class="node-bg" x="628" y="206" width="136" height="58" rx="10"/>
+                    <text class="node-name" x="640" y="229">Tailscale</text>
+                    <text class="node-port" x="754" y="229">HTTPS</text>
+                    <text class="node-meta" x="640" y="249" data-i18n="n_ts_sub">Uzak tünel</text>
+                  </g>
+
+                  <!-- Pipeline Left: Media Storage -->
+                  <g class="node node-storage" data-node="media" tabindex="0" role="button" aria-label="data/media folder">
+                    <rect class="node-bg" x="32" y="308" width="162" height="296" rx="12"/>
+                    <text class="node-name svg-mono" x="46" y="334">data/media/</text>
+                    <text class="node-meta svg-mono" x="46" y="362">├── movies/</text>
+                    <text class="node-meta svg-mono" x="46" y="382">├── tv/</text>
+                    <text class="node-meta svg-mono" x="46" y="402">└── music/</text>
+                    <text class="node-meta" x="46" y="456" data-i18n="n_media_l1">Temiz isimlendirme</text>
+                    <text class="node-meta" x="46" y="474" data-i18n="n_media_l2">Hardlink: 0 ekstra disk</text>
+                    <text class="node-meta" x="46" y="556" data-i18n="n_media_l3">Emby kütüphanesi</text>
+                    <text class="node-meta" x="46" y="574" data-i18n="n_media_l4">otomatik taranır</text>
+                  </g>
+
+                  <!-- Pipeline Center: *arr Trio -->
+                  <g class="node" data-node="sonarr" tabindex="0" role="button" aria-label="Sonarr">
+                    <rect class="node-bg" x="278" y="318" width="170" height="38" rx="8"/>
+                    <text class="node-name" x="290" y="341">Sonarr</text>
+                    <text class="node-port" x="438" y="341">:8989</text>
+                  </g>
+                  <g class="node" data-node="radarr" tabindex="0" role="button" aria-label="Radarr">
+                    <rect class="node-bg" x="278" y="364" width="170" height="38" rx="8"/>
+                    <text class="node-name" x="290" y="387">Radarr</text>
+                    <text class="node-port" x="438" y="387">:7878</text>
+                  </g>
+                  <g class="node" data-node="lidarr" tabindex="0" role="button" aria-label="Lidarr">
+                    <rect class="node-bg" x="278" y="410" width="170" height="38" rx="8"/>
+                    <text class="node-name" x="290" y="433">Lidarr</text>
+                    <text class="node-port" x="438" y="433">:8686</text>
+                  </g>
+
+                  <!-- Pipeline Center Bottom: Torrents Storage -->
+                  <g class="node node-storage" data-node="torrents" tabindex="0" role="button" aria-label="data/torrents folder">
+                    <rect class="node-bg" x="268" y="494" width="190" height="58" rx="10"/>
+                    <text class="node-name svg-mono" x="282" y="518">data/torrents/</text>
+                    <text class="node-meta" x="282" y="538" data-i18n="n_torrents_sub">tv · movies · music</text>
+                  </g>
+
+                  <!-- Pipeline Right: Prowlarr, FlareSolverr, qBittorrent, Gluetun, Bazarr -->
+                  <g class="node" data-node="prowlarr" tabindex="0" role="button" aria-label="Prowlarr">
+                    <rect class="node-bg" x="538" y="306" width="226" height="52" rx="10"/>
+                    <text class="node-name" x="552" y="328">Prowlarr</text>
+                    <text class="node-port" x="752" y="328">:9696</text>
+                    <text class="node-meta" x="552" y="346" data-i18n="n_prowlarr_sub">Merkezi indexer arama</text>
+                  </g>
+
+                  <g class="node" data-node="flaresolverr" tabindex="0" role="button" aria-label="FlareSolverr">
+                    <rect class="node-bg" x="538" y="370" width="226" height="44" rx="9"/>
+                    <text class="node-name" x="552" y="390">FlareSolverr</text>
+                    <text class="node-port" x="752" y="390">internal</text>
+                    <text class="node-meta" x="552" y="406" data-i18n="n_flare_sub">Cloudflare çözücü proxy</text>
+                  </g>
+
+                  <g class="node" data-node="qbittorrent" tabindex="0" role="button" aria-label="qBittorrent">
+                    <rect class="node-bg" x="538" y="432" width="226" height="52" rx="10"/>
+                    <text class="node-name" x="552" y="454">qBittorrent</text>
+                    <text class="node-port" x="752" y="454">:8080</text>
+                    <text class="node-meta" x="552" y="472" data-i18n="n_qbit_sub">Torrent istemcisi (BT :6881)</text>
+                  </g>
+
+                  <g class="node node-opt" data-node="gluetun" data-opt-group="vpn" tabindex="0" role="button" aria-label="Gluetun VPN">
+                    <rect class="node-bg" x="538" y="496" width="226" height="44" rx="9"/>
+                    <text class="node-name" x="552" y="516">Gluetun VPN</text>
+                    <text class="node-port" x="752" y="516">WireGuard</text>
+                    <text class="node-meta" x="552" y="532" data-i18n="n_gluetun_sub">Kill-switch torrent tüneli</text>
+                  </g>
+
+                  <g class="node" data-node="bazarr" tabindex="0" role="button" aria-label="Bazarr">
+                    <rect class="node-bg" x="538" y="552" width="226" height="52" rx="10"/>
+                    <text class="node-name" x="552" y="574">Bazarr</text>
+                    <text class="node-port" x="752" y="574">:6767</text>
+                    <text class="node-meta" x="552" y="592" data-i18n="n_bazarr_sub">Otomatik TR/EN altyazı</text>
+                  </g>
+
+                  <!-- Row D: Background Upkeep -->
+                  <g class="node" data-node="recyclarr" tabindex="0" role="button" aria-label="Recyclarr">
+                    <rect class="node-bg" x="32" y="634" width="136" height="54" rx="9"/>
+                    <text class="node-name" x="44" y="656">Recyclarr</text>
+                    <text class="node-port" x="158" y="656">05:00</text>
+                    <text class="node-meta" x="44" y="675" data-i18n="n_recyclarr_sub">TRaSH kalite</text>
+                  </g>
+
+                  <g class="node" data-node="watchdog" tabindex="0" role="button" aria-label="Watchdog">
+                    <rect class="node-bg" x="181" y="634" width="136" height="54" rx="9"/>
+                    <text class="node-name" x="193" y="656">watchdog</text>
+                    <text class="node-port" x="307" y="656">60s</text>
+                    <text class="node-meta" x="193" y="675" data-i18n="n_watchdog_sub">Arıza &amp; disk</text>
+                  </g>
+
+                  <g class="node" data-node="backup" tabindex="0" role="button" aria-label="Backup">
+                    <rect class="node-bg" x="330" y="634" width="136" height="54" rx="9"/>
+                    <text class="node-name" x="342" y="656">backup</text>
+                    <text class="node-port" x="456" y="656">04:00</text>
+                    <text class="node-meta" x="342" y="675" data-i18n="n_backup_sub">Gece arşivi</text>
+                  </g>
+
+                  <g class="node" data-node="watchtower" tabindex="0" role="button" aria-label="Watchtower">
+                    <rect class="node-bg" x="479" y="634" width="136" height="54" rx="9"/>
+                    <text class="node-name" x="491" y="656">Watchtower</text>
+                    <text class="node-port" x="605" y="656">04:30</text>
+                    <text class="node-meta" x="491" y="675" data-i18n="n_wt_sub">Güvenlik yaması</text>
+                  </g>
+
+                  <g class="node" data-node="bootstrap" tabindex="0" role="button" aria-label="arr-seed and arr-setup">
+                    <rect class="node-bg" x="628" y="634" width="136" height="54" rx="9"/>
+                    <text class="node-name" x="640" y="656">arr-setup</text>
+                    <text class="node-port" x="754" y="656">1x</text>
+                    <text class="node-meta" x="640" y="675" data-i18n="n_boot_sub">API bağlayıcı</text>
+                  </g>
+
+                  <!-- Row E: Config, Backups & Optional Apps -->
+                  <g class="node node-storage" data-node="config" tabindex="0" role="button" aria-label="config folder">
+                    <rect class="node-bg" x="32" y="712" width="150" height="60" rx="10"/>
+                    <text class="node-name svg-mono" x="44" y="736">config/ + .env</text>
+                    <text class="node-meta" x="44" y="756" data-i18n="n_config_sub">Ayarlar &amp; veritabanı</text>
+                  </g>
+
+                  <g class="node node-storage" data-node="backups" tabindex="0" role="button" aria-label="backups folder">
+                    <rect class="node-bg" x="242" y="712" width="150" height="60" rx="10"/>
+                    <text class="node-name svg-mono" x="254" y="736">backups/</text>
+                    <text class="node-meta" x="254" y="756" data-i18n="n_backups_sub">Son 14 gün (.tar.gz)</text>
+                  </g>
+
+                  <g class="node node-opt" data-node="immich" data-opt-group="extras" tabindex="0" role="button" aria-label="Immich">
+                    <rect class="node-bg" x="438" y="712" width="156" height="60" rx="10"/>
+                    <text class="node-name" x="450" y="736">Immich</text>
+                    <text class="node-port" x="582" y="736">:2283</text>
+                    <text class="node-meta" x="450" y="756" data-i18n="n_immich_sub">Fotoğraf (data/photos)</text>
+                  </g>
+
+                  <g class="node node-opt" data-node="vaultwarden" data-opt-group="extras" tabindex="0" role="button" aria-label="Vaultwarden">
+                    <rect class="node-bg" x="608" y="712" width="156" height="60" rx="10"/>
+                    <text class="node-name" x="620" y="736">Vaultwarden</text>
+                    <text class="node-port" x="752" y="736">:8222</text>
+                    <text class="node-meta" x="620" y="756" data-i18n="n_vw_sub">Şifre kasası (HTTPS)</text>
+                  </g>
+
+                  <!-- Right Zone: Internet -->
+                  <g class="node" data-node="net-indexers" tabindex="0" role="button" aria-label="Indexer sites">
+                    <rect class="node-bg" x="830" y="306" width="178" height="54" rx="10"/>
+                    <text class="node-name" x="844" y="328" data-i18n="n_idx_title">Arama Siteleri</text>
+                    <text class="node-meta" x="844" y="347">YTS, 1337x, EZTV…</text>
+                  </g>
+
+                  <g class="node" data-node="net-torrent" tabindex="0" role="button" aria-label="Torrent swarm">
+                    <rect class="node-bg" x="830" y="432" width="178" height="54" rx="10"/>
+                    <text class="node-name" x="844" y="454" data-i18n="n_swarm_title">Torrent Ağı</text>
+                    <text class="node-meta" x="844" y="473" id="svg-swarm-meta" data-i18n="n_swarm_sub">P2P indirme (isteğe VPN)</text>
+                  </g>
+
+                  <g class="node" data-node="net-subs" tabindex="0" role="button" aria-label="Subtitle providers">
+                    <rect class="node-bg" x="830" y="552" width="178" height="54" rx="10"/>
+                    <text class="node-name" x="844" y="574" data-i18n="n_subs_title">Altyazı Siteleri</text>
+                    <text class="node-meta" x="844" y="593">turkcealtyazi, YIFY…</text>
+                  </g>
+
+                  <g class="node" data-node="net-ntfy" tabindex="0" role="button" aria-label="ntfy notifications">
+                    <rect class="node-bg" x="830" y="634" width="178" height="54" rx="10"/>
+                    <text class="node-name" x="844" y="656">ntfy.sh</text>
+                    <text class="node-meta" x="844" y="675" data-i18n="n_ntfy_sub">Telefon bildirimleri</text>
+                  </g>
+
+                  <g class="node" data-node="net-registries" tabindex="0" role="button" aria-label="Container registries and TRaSH guides">
+                    <rect class="node-bg" x="830" y="712" width="178" height="60" rx="10"/>
+                    <text class="node-name" x="844" y="736">GHCR / TRaSH</text>
+                    <text class="node-meta" x="844" y="756" data-i18n="n_reg_sub">İmaj &amp; kalite profilleri</text>
+                  </g>
+                </g>
+
+                <!-- ANIMATED PACKETS & STEP BADGES LAYER -->
+                <g id="svg-packets"></g>
+              </svg>
+            </div>
+
+            <aside class="map-inspector" id="map-inspector" aria-live="polite">
+              <!-- Populated dynamically by app.js -->
+            </aside>
+          </div>
+
+          <div class="map-timeline">
+            <div class="timeline-top">
+              <div class="timeline-narration">
+                <span class="timeline-step-tag" id="timeline-tag">1 / 7</span>
+                <span class="timeline-text" id="timeline-text"></span>
+              </div>
+              <div class="timeline-controls">
+                <button type="button" class="btn compact" id="btn-prev" aria-label="Previous step">←</button>
+                <button type="button" class="btn compact primary" id="btn-play"></button>
+                <button type="button" class="btn compact" id="btn-next" aria-label="Next step">→</button>
+              </div>
+            </div>
+            <div class="step-track" id="step-track"></div>
+          </div>
+
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span><span lang="tr">Aktif veri akışı</span><span lang="en">Active data flow</span></span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--emerald)"></span><span lang="tr">Ev ağı / Hardlink</span><span lang="en">Home LAN / Hardlink</span></span>
+            <span class="legend-item"><span class="legend-swatch dashed"></span><span lang="tr">Şifreli tünel (Tailscale / Gluetun VPN)</span><span lang="en">Encrypted tunnel (Tailscale / Gluetun VPN)</span></span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--sky)"></span><span lang="tr">Arka plan / API otomasyonu</span><span lang="en">Background / API automation</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HARDLINK INTERACTIVE EXPLAINER -->
+    <section class="band reveal" id="hardlink">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">
+              <span lang="tr">AKILLI DEPOLAMA MİMARİSİ</span>
+              <span lang="en">SMART STORAGE ARCHITECTURE</span>
+            </div>
+            <h2>
+              <span lang="tr">Tek <code>/data</code> bağı: diskte neden 2x yer kaplamaz?</span>
+              <span lang="en">Single <code>/data</code> mount: zero duplicate disk space</span>
+            </h2>
+            <p class="section-lead">
+              <span lang="tr">Çoğu kurulumda indirmeler ve medya ayrı bağlandığı için 20 GB'lık bir film hem seed edilirken hem kütüphanede 40 GB yer tutar. arr-stack tek dosya sistemi altında anlık hardlink kullanır.</span>
+              <span lang="en">Mounting downloads and media separately forces copies, doubling disk usage while seeding. arr-stack mounts one unified <code>/data</code> tree so imports are instant zero-copy hardlinks.</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="hardlink-grid">
+          <div class="panel-card">
+            <h3>
+              <span lang="tr">Geleneksel ayrı klasör kopyası</span>
+              <span lang="en">Traditional separate-mount copy</span>
+            </h3>
+            <p>
+              <span lang="tr">İndirme bitince dosya kopyalanır: disk yavaşlar ve 20 GB film 40 GB yer kaplar.</span>
+              <span lang="en">Each finished torrent is copied byte-for-byte: slow I/O and 2x disk consumed.</span>
+            </p>
+            <div class="hl-demo">
+              <div class="hl-diagram">
+                <div class="hl-path"><span>/downloads/Movie.mkv</span><span>20 GB (inode #401)</span></div>
+                <div class="hl-path"><span>/movies/Movie (2026)/Movie.mkv</span><span>20 GB (inode #982)</span></div>
+                <div class="hl-inode is-bad">
+                  <span><span lang="tr">Toplam kullanılan disk</span><span lang="en">Total disk used</span></span>
+                  <strong>40 GB (200%)</strong>
+                </div>
+              </div>
+              <div class="disk-bar" aria-hidden="true">
+                <div class="disk-bar-fill" style="width:100%; background:var(--coral)"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3>
+              <span lang="tr">arr-stack tek <code>/data</code> hardlink</span>
+              <span lang="en">arr-stack unified <code>/data</code> hardlink</span>
+            </h3>
+            <p>
+              <span lang="tr">İki klasör de diskte aynı veriyi işaret eder. Anlık aktarılır, seed devam eder, sıfır ekstra alan.</span>
+              <span lang="en">Both paths point to the exact same bytes on disk. Instant import, clean Emby name, 0 extra bytes.</span>
+            </p>
+            <div class="hl-demo">
+              <div class="hl-diagram">
+                <div class="hl-path"><span>/data/torrents/movies/Movie.mkv</span><span>inode #401</span></div>
+                <div class="hl-path"><span>/data/media/movies/Movie (2026).mkv</span><span>inode #401</span></div>
+                <div class="hl-inode">
+                  <span><span lang="tr">Toplam kullanılan disk</span><span lang="en">Total disk used</span></span>
+                  <strong>20 GB (100%)</strong>
+                </div>
+              </div>
+              <div class="disk-bar" aria-hidden="true">
+                <div class="disk-bar-fill" style="width:50%; background:var(--emerald)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPLETE SERVICE CATALOG -->
+    <section class="band reveal" id="services">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">
+              <span lang="tr">TÜM SERVİSLER · GERÇEK DOCKER COMPOSE ENVANTERİ</span>
+              <span lang="en">COMPLETE INVENTORY · ALL DOCKER COMPOSE SERVICES</span>
+            </div>
+            <h2>
+              <span lang="tr">Kutunun içinde neler var?</span>
+              <span lang="en">Every container inside the stack</span>
+            </h2>
+            <p class="section-lead">
+              <span lang="tr">Veritabanı tutan uygulamalar belirli sürümlere sabitlenir; gece habersiz sürüm atlamaz. Herhangi bir karta tıklayıp mimari haritada yerini vurgulayabilirsin.</span>
+              <span lang="en">Database-backed apps are pinned to exact tags so breaking upgrades never land overnight. Click any card to locate and inspect it on the architecture map.</span>
+            </p>
+          </div>
+          <a class="btn compact" href="https://github.com/MihrimatriX/arr-stack/blob/main/SERVICES.md" target="_blank" rel="noreferrer">SERVICES.md ↗</a>
+        </div>
+
+        <div class="tablist" role="tablist" aria-label="Service categories" id="service-tabs">
+          <button type="button" role="tab" id="tab-all" aria-selected="true" data-cat="all">
+            <span lang="tr">Tümü</span><span lang="en">All</span><span class="tab-count">20</span>
+          </button>
+          <button type="button" role="tab" id="tab-watch" aria-selected="false" data-cat="watch">
+            <span lang="tr">İzle &amp; Panel</span><span lang="en">Watch &amp; Panel</span><span class="tab-count">5</span>
+          </button>
+          <button type="button" role="tab" id="tab-arr" aria-selected="false" data-cat="arr">
+            <span lang="tr">Otomasyon (*arr)</span><span lang="en">Automation (*arr)</span><span class="tab-count">8</span>
+          </button>
+          <button type="button" role="tab" id="tab-upkeep" aria-selected="false" data-cat="upkeep">
+            <span lang="tr">Bakım &amp; Kurulum</span><span lang="en">Upkeep &amp; Boot</span><span class="tab-count">3</span>
+          </button>
+          <button type="button" role="tab" id="tab-optional" aria-selected="false" data-cat="optional">
+            <span lang="tr">İsteğe Bağlı</span><span lang="en">Optional</span><span class="tab-count">4</span>
+          </button>
+        </div>
+
+        <div role="tabpanel" id="service-tabpanel" aria-labelledby="tab-all" tabindex="0">
+          <div class="tabpanel-inner">
+            <div class="service-grid" id="service-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 24-HOUR AUTOMATION & SELF-HEALING -->
+    <section class="band reveal" id="schedule">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">
+              <span lang="tr">7/24 OTOMATİK BAKIM</span>
+              <span lang="en">24/7 SELF-MAINTENANCE</span>
+            </div>
+            <h2>
+              <span lang="tr">Kurduktan sonra kendi kendine bakar</span>
+              <span lang="en">A stack that looks after itself</span>
+            </h2>
+            <p class="section-lead">
+              <span lang="tr">Manuel takip gerekmez: arızalanan servisler yeniden başlatılır, ayarlar her gece arşivlenir, güvenlik yamaları kurulur ve kalite profilleri güncel tutulur.</span>
+              <span lang="en">Unhealthy containers are restarted automatically, databases are cleanly backed up every night, security rebuilds roll out safely, and quality profiles stay fresh.</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="schedule-grid">
+          <article class="sched-card">
+            <div class="sched-time">*/1m</div>
+            <h3>watchdog</h3>
+            <p>
+              <span lang="tr">Her dakika tüm container sağlıklarını kontrol eder. Yanıt vermeyenleri saatte en fazla 3 kez yeniden başlatır, disk %10 altına düşerse <code>ntfy</code> ile telefonuna bildirir.</span>
+              <span lang="en">Checks container health every 60 seconds, restarts unhealthy apps (max 3/hr), feeds Homepage status widgets, and sends <code>ntfy</code> alerts if disk drops below 10%.</span>
+            </p>
+          </article>
+          <article class="sched-card">
+            <div class="sched-time">04:00</div>
+            <h3>backup</h3>
+            <p>
+              <span lang="tr">Veritabanı tutan container'ları ~30 saniye durdurur, temiz bir şekilde <code>config/</code> ve <code>.env</code> arşivini <code>backups/</code> klasörüne alır; son 14 günü saklar.</span>
+              <span lang="en">Briefly pauses database containers for clean consistency, archives <code>config/</code> and <code>.env</code> to <code>backups/</code>, and prunes archives older than <code>BACKUP_KEEP_DAYS</code>.</span>
+            </p>
+          </article>
+          <article class="sched-card">
+            <div class="sched-time">04:30</div>
+            <h3>Watchtower</h3>
+            <p>
+              <span lang="tr">Yalnızca kurulu sabit sürümlerin güvenlik yamalarını (aynı tag rebuild) indirir ve eski imajları temizler. Büyük sürüm atlamaları Dependabot PR'ı ile senin kontrolündedir.</span>
+              <span lang="en">Pulls same-version security rebuilds only for this stack's containers and cleans old images. Major version jumps wait for Dependabot PRs and your <code>update</code> command.</span>
+            </p>
+          </article>
+          <article class="sched-card">
+            <div class="sched-time">05:00</div>
+            <h3>Recyclarr</h3>
+            <p>
+              <span lang="tr">TRaSH Guides kalite profillerini (Sonarr: <code>WEB-1080p</code>, Radarr: <code>HD Bluray + WEB</code>) her sabah otomatik eşitleyerek doğru sürüm seçimini korur.</span>
+              <span lang="en">Synchronizes TRaSH Guides custom formats and quality profiles (Sonarr <code>WEB-1080p</code>, Radarr <code>HD Bluray + WEB</code>) every morning.</span>
+            </p>
+          </article>
+        </div>
+
+        <h3 style="margin:36px 0 14px; font-size:1.15rem;">
+          <span lang="tr">Kurulum script'inin senin yerine yaptığı 8 şey</span>
+          <span lang="en">8 manual steps eliminated by <code>setup/bootstrap.py</code></span>
+        </h3>
+        <ul class="checks-grid">
+          <li>
+            <strong><span lang="tr">Tek şifre + isteğe bağlı şifresiz ev girişi</span><span lang="en">Single login + optional home auto-login</span></strong>
+            <span><span lang="tr">Tüm web arayüzlerine ortak şifre atanır. <code>AUTO_LOGIN=true</code> iken ev ağında Homepage kartlarından doğrudan açılır; Ayarlar paneli her zaman şifre ister.</span><span lang="en">One credential across all apps. With <code>AUTO_LOGIN=true</code>, tiles open straight in on LAN while the Settings panel still requires your password.</span></span>
+          </li>
+          <li>
+            <strong><span lang="tr">API anahtarları ilk açılıştan önce hazır</span><span lang="en">Pre-seeded API keys before first boot</span></strong>
+            <span><span lang="tr"><code>arr-seed</code>, uygulama başlamadan önce <code>config.xml</code> ve qBittorrent PBKDF2 şifresini yazar; kopyala-yapıştır gerekmez.</span><span lang="en"><code>arr-seed</code> pre-writes API keys and PBKDF2 credentials before containers boot—zero copy-paste between UIs.</span></span>
+          </li>
+          <li>
+            <strong><span lang="tr">Kategoriler &amp; hardlink klasörleri</span><span lang="en">Download categories &amp; root folders</span></strong>
+            <span><span lang="tr">Sonarr (<code>tv</code>), Radarr (<code>movies</code>), Lidarr (<code>music</code>) kendi kategorileriyle qBittorrent'e bağlanır; ratio 1'de seed durur.</span><span lang="en">Sonarr, Radarr, and Lidarr each get their own qBittorrent category, root folder, renaming rules, and ratio-1 seed cap.</span></span>
+          </li>
+          <li>
+            <strong><span lang="tr">Prowlarr + FlareSolverr tam senkronizasyon</span><span lang="en">Prowlarr + FlareSolverr full sync</span></strong>
+            <span><span lang="tr">Indexer'lar otomatik eklenir, Cloudflare proxy etiketiyle tüm *arr uygulamalarına eşitlenir.</span><span lang="en">Indexers from <code>PROWLARR_INDEXERS</code> are added, tagged with FlareSolverr, and synced to Sonarr, Radarr, and Lidarr.</span></span>
+          </li>
+          <li>
+            <strong><span lang="tr">Türkçe &amp; İngilizce altyazı profili</span><span lang="en">Ready-to-go subtitle profile</span></strong>
+            <span><span lang="tr">Bazarr, turkcealtyazi.org, YIFY, Gestdown gibi ücretsiz sağlayıcılarla <code>tr,en</code> profilini otomatik kurar.</span><span lang="en">Bazarr links to Sonarr and Radarr with account-free subtitle providers and your preferred <code>SUBTITLE_LANGUAGES</code>.</span></span>
+          </li>
+          <li>
+            <strong><span lang="tr">Emby sihirbazı &amp; anlık kütüphane tarama</span><span lang="en">Emby wizard &amp; instant rescans</span></strong>
+            <span><span lang="tr">Movies, Shows, Music kütüphaneleri açılır ve her indirme sonrası *arr uygulamaları Emby'ye tarama tetikler.</span><span lang="en">Completes Emby first-run setup, builds Movies/Shows/Music libraries, and wires import-triggered rescans (crucial on Windows).</span></span>
+          </li>
+          <li>
+            <strong><span lang="tr">Seerr + Homepage v2 canlı widget'lar</span><span lang="en">Seerr + Homepage v2 live widgets</span></strong>
+            <span><span lang="tr">Seerr Emby hesabınla kurulur; Homepage tüm kartları, API widget'larını, takvimi ve watchdog özetini oluşturur.</span><span lang="en">Seerr links to Emby, Radarr, and Sonarr; Homepage generates every live widget, release calendar, and system overview.</span></span>
+          </li>
+          <li>
+            <strong><span lang="tr">Güvenli geri alma &amp; uçtan uca test</span><span lang="en">Safe rollback &amp; end-to-end verification</span></strong>
+            <span><span lang="tr">Ayarlar sayfasından yapılan değişiklikler başarısız olursa otomatik eski <code>.env</code> geri yüklenir ve <code>check.py</code> her bağlantıyı doğrular.</span><span lang="en">Failed panel changes automatically roll back to <code>.env.old-panel</code>, and <code>check.py</code> validates every link and hardlink.</span></span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- QUICK INSTALL & INTERACTIVE .ENV BUILDER -->
+    <section class="band reveal" id="start">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">
+              <span lang="tr">KURULUM &amp; KONFİGÜRASYON</span>
+              <span lang="en">INSTALL &amp; CONFIGURATION</span>
+            </div>
+            <h2>
+              <span lang="tr">Tek komutla başlat, yapılandırmanı önizle</span>
+              <span lang="en">Deploy in one command, preview your <code>.env</code></span>
+            </h2>
+            <p class="section-lead">
+              <span lang="tr">Gereken tek şey Docker (~7 GB imaj alanı + birkaç GB RAM). İstersen doğrudan kurulum komutunu çalıştır, istersen aşağıdaki oluşturucuyla kendi <code>.env</code> taslağını hazırla.</span>
+              <span lang="en">All you need is Docker (~7 GB for images + a few GB RAM). Run the installer directly—or customize optional profiles below to generate a starter <code>.env</code>.</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="tablist" role="tablist" aria-label="Operating system install commands" id="os-tabs">
+          <button type="button" role="tab" id="os-win-tab" aria-selected="true" data-os="win">Windows (PowerShell)</button>
+          <button type="button" role="tab" id="os-unix-tab" aria-selected="false" data-os="unix">Linux / macOS (Bash)</button>
+        </div>
+
+        <div role="tabpanel" id="os-win-panel" aria-labelledby="os-win-tab" tabindex="0">
+          <div class="tabpanel-inner">
+            <div class="code-box">
+              <button type="button" class="copy-btn" data-copy="cmd-win">
+                <span lang="tr">Kopyala</span><span lang="en">Copy</span>
+              </button>
+              <pre><code id="cmd-win">git clone https://github.com/MihrimatriX/arr-stack.git
+cd arr-stack
+powershell -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="os-unix-panel" aria-labelledby="os-unix-tab" hidden="until-found">
+          <div class="tabpanel-inner">
+            <div class="code-box">
+              <button type="button" class="copy-btn" data-copy="cmd-unix">
+                <span lang="tr">Kopyala</span><span lang="en">Copy</span>
+              </button>
+              <pre><code id="cmd-unix">git clone https://github.com/MihrimatriX/arr-stack.git
+cd arr-stack
 ./install.sh</code></pre>
-  <div class="two">
-    <div class="box" lang="en"><h3>Before the first start</h3>
-      <p>Nothing is required. The installer writes a <code>.env</code> file with a random password. Folders, languages, indexers and the password can be changed later from the Settings tile on Homepage. To choose them first, copy <code>.env.example</code> to <code>.env</code> and edit it.</p></div>
-    <div class="box" lang="tr"><h3>İlk çalıştırmadan önce</h3>
-      <p>Bir şey yapman gerekmiyor. Kurulum, rastgele bir şifreyle <code>.env</code> dosyasını kendisi oluşturuyor. Klasörleri, dilleri, indexer'ları ve şifreyi sonradan ana sayfadaki Ayarlar kartından değiştirebiliyorsun. Baştan seçmek istersen <code>.env.example</code> dosyasını <code>.env</code> adıyla kopyalayıp düzenle.</p></div>
-    <div class="box" lang="en"><h3>When it's done</h3>
-      <p>The installer tests every connection and prints the dashboard address. It works from any device at home. Sign in to the apps with <code>admin</code> and the <code>STACK_PASSWORD</code> from <code>.env</code>.</p></div>
-    <div class="box" lang="tr"><h3>Kurulum bitince</h3>
-      <p>Kurulum bütün bağlantıları test edip ana sayfanın adresini yazıyor. Bu adres evdeki her cihazdan açılıyor. Uygulamalara <code>admin</code> ve <code>.env</code> içindeki <code>STACK_PASSWORD</code> ile giriyorsun. Gerisi <a href="rehber.html">kullanım rehberinde</a>.</p></div>
-  </div>
-</section>
+            </div>
+          </div>
+        </div>
 
-<section id="use">
-  <div class="eyebrow" lang="en">Daily use</div><div class="eyebrow" lang="tr">Kullanım</div>
-  <h2 lang="en">Using it after setup</h2>
-  <h2 lang="tr">Kurulumdan sonra nasıl kullanılıyor?</h2>
-  <div class="two">
-    <div class="box" lang="en"><h3>Add a movie or show</h3>
-      <p>Open Seerr from Homepage, search, and click Request. You can also add titles straight in Radarr or Sonarr if you want to pick the quality profile yourself.</p></div>
-    <div class="box" lang="tr"><h3>Film ya da dizi eklemek</h3>
-      <p>Ana sayfadan Seerr'i aç, istediğin içeriği arat ve "Request" düğmesine bas. Kalite profilini kendin seçmek istersen içeriği doğrudan Radarr'a ya da Sonarr'a da ekleyebilirsin.</p></div>
-    <div class="box" lang="en"><h3>Add music</h3>
-      <p>Seerr handles movies and shows only. For music, open Lidarr (port 8686), search for an artist, and add it. Lidarr will fetch the albums and keep watching for new ones.</p></div>
-    <div class="box" lang="tr"><h3>Müzik eklemek</h3>
-      <p>Seerr yalnızca film ve dizilerle çalışıyor. Müzik için Lidarr'ı aç (port 8686), bir sanatçı arat ve ekle. Lidarr sanatçının albümlerini indiriyor, yeni albüm çıktığında onu da indiriyor.</p></div>
-    <div class="box" lang="en"><h3>Watch</h3>
-      <p>Open Emby (port 8096) in a browser, or install the Emby app on your TV or phone and point it at your computer's address on the local network.</p></div>
-    <div class="box" lang="tr"><h3>İzlemek</h3>
-      <p>Emby'yi tarayıcıda aç (port 8096). TV'den ya da telefondan izlemek için Emby uygulamasını kur ve sunucu adresi olarak bilgisayarının ev ağındaki IP adresini gir.</p></div>
-    <div class="box" lang="en"><h3>Keep it running</h3>
-      <p>Settings are backed up every night at 04:00, security updates follow at 04:30, and an app that stops responding is restarted. You get a phone notification when something needs you. <code>install.ps1 restore</code> brings a backup back.</p></div>
-    <div class="box" lang="tr"><h3>Bakım ve yedekleme</h3>
-      <p>Ayarlar her gece 04:00'te yedekleniyor, 04:30'da güvenlik güncellemeleri alınıyor, yanıt vermeyen uygulama yeniden başlatılıyor. Bakman gereken bir şey olursa telefonuna bildirim geliyor. <code>install.ps1 restore</code> ile yedeğe dönebilirsin.</p></div>
-  </div>
-<pre lang="en"><code>arr-stack/
-├── install.ps1, install.sh   # the installer
-├── docker-compose.yml        # every service
-├── .env                      # your settings
-├── config/                   # each app's settings and database
-├── backups/                  # nightly backups
-└── data/
-    ├── torrents/             # downloads
-    └── media/                # movies/ tv/ music/: what Emby shows</code></pre>
-<pre lang="tr"><code>arr-stack/
-├── install.ps1, install.sh   # kurulum
-├── docker-compose.yml        # tüm servisler
-├── .env                      # senin ayarların
-├── config/                   # uygulamaların ayarları ve veritabanları
-├── backups/                  # gece yedekleri
-└── data/
-    ├── torrents/             # indirmeler
-    └── media/                # movies/ tv/ music/: Emby'deki kütüphane</code></pre>
-</section>
+        <div class="cmd-grid">
+          <div class="cmd-card">
+            <code>install check</code>
+            <p><span lang="tr">Tüm API bağlantılarını, hardlink testini ve LAN erişimini doğrular.</span><span lang="en">Tests every API connection, hardlink support, and LAN reachability.</span></p>
+          </div>
+          <div class="cmd-card">
+            <code>install backup</code>
+            <p><span lang="tr">Veritabanlarını güvenle durdurup anında <code>backups/</code> arşivi alır.</span><span lang="en">Takes an immediate clean backup of <code>config/</code> and <code>.env</code>.</span></p>
+          </div>
+          <div class="cmd-card">
+            <code>install update</code>
+            <p><span lang="tr">Yedek alır, reponun ve sabit imajların yeni sürümünü çekip test eder.</span><span lang="en">Backs up, pulls updated repo &amp; pinned images, restarts, and runs checks.</span></p>
+          </div>
+          <div class="cmd-card">
+            <code>install restore &lt;file&gt;</code>
+            <p><span lang="tr">Seçilen yedeğe döner; mevcut ayarları silmeden kenara taşır.</span><span lang="en">Restores a chosen archive while preserving current settings aside.</span></p>
+          </div>
+        </div>
 
-<section id="faq">
-  <div class="eyebrow" lang="en">Questions</div><div class="eyebrow" lang="tr">Sorular</div>
-  <h2 lang="en">Frequently asked</h2>
-  <h2 lang="tr">Sık sorulan sorular</h2>
-  <div lang="en">
-    <details><summary>Setup says it failed. What now?</summary>
-      <p>Run <code>docker logs arr-setup</code>. Lines starting with <code>!!</code> name the app and the error. Fix the cause, then run the installer again; finished steps are skipped. <code>install.ps1 check</code> tests every connection.</p></details>
-    <details><summary>qBittorrent login failed during setup.</summary>
-      <p>There is probably an older qBittorrent config in <code>config/qbittorrent</code> with a different password. Put that password in <code>STACK_PASSWORD</code>, or delete the folder and start again.</p></details>
-    <details><summary>Can I change the password later?</summary>
-      <p>Yes, on the Settings page. It changes the password in every app together, except Immich, where you change it yourself.</p></details>
-    <details><summary>Can I use it from my phone or another computer?</summary>
-      <p>Yes, on the same local network. Use your computer's LAN address instead of <code>localhost</code>, for example <code>http://192.168.1.20:8096</code>. The dashboard links already use that address.</p></details>
-    <details><summary>Should I open these ports to the internet?</summary>
-      <p>Not directly. If you want access from outside, put a reverse proxy with HTTPS in front, or use a VPN into your home network.</p></details>
-    <details><summary>Where do my files go?</summary>
-      <p>Downloads land in <code>data/torrents/</code> and finished, renamed files in <code>data/media/</code>. Set <code>DATA_ROOT</code> in <code>.env</code> to use another disk. Keep both on the same one, so files don't take up space twice.</p></details>
-    <details><summary>Is Emby free?</summary>
-      <p>The server and basic playback are free. Some features, such as hardware transcoding and some of the TV apps, need an Emby Premiere subscription.</p></details>
-  </div>
-  <div lang="tr">
-    <details><summary>Kurulum hata verdi, ne yapmalıyım?</summary>
-      <p><code>docker logs arr-setup</code> komutunu çalıştır. <code>!!</code> ile başlayan satırlarda hangi uygulamada ne hatası olduğu yazıyor. Sorunu giderdikten sonra kurulumu tekrar çalıştır; başarıyla tamamlanmış adımlar tekrarlanmıyor. <code>install.ps1 check</code> bütün bağlantıları test ediyor.</p></details>
-    <details><summary>Kurulum sırasında qBittorrent'e giriş yapılamadı.</summary>
-      <p>Büyük ihtimalle <code>config/qbittorrent</code> klasöründe, başka bir şifreyle yapılmış eski bir kurulumun ayarları duruyor. Ya o şifreyi <code>STACK_PASSWORD</code> olarak yaz ya da klasörü silip kurulumu baştan başlat.</p></details>
-    <details><summary>Şifremi sonradan değiştirebilir miyim?</summary>
-      <p>Evet, Ayarlar sayfasından. Bütün uygulamalarda birlikte değişiyor; yalnızca Immich'te kendin değiştirmen gerekiyor.</p></details>
-    <details><summary>Telefondan ya da başka bir bilgisayardan erişebilir miyim?</summary>
-      <p>Evet, aynı ev ağında olduğun sürece. <code>localhost</code> yerine bilgisayarının ev ağındaki IP adresini kullan, örneğin <code>http://192.168.1.20:8096</code>. Ana sayfadaki bağlantılar zaten bu adresi kullanıyor. Adım adım anlatım <a href="rehber.html#evag">rehberde</a>.</p></details>
-    <details><summary>Bu portları internete açmalı mıyım?</summary>
-      <p>Doğrudan açmamalısın. Dışarıdan erişmek istiyorsan önüne HTTPS destekli bir ters proxy koy ya da ev ağına VPN üzerinden bağlan.</p></details>
-    <details><summary>Dosyalarım nerede duruyor?</summary>
-      <p>İndirilenler <code>data/torrents/</code>, yeniden adlandırılıp kütüphaneye girenler <code>data/media/</code> klasöründe. Başka bir disk için <code>.env</code> içindeki <code>DATA_ROOT</code> yolunu değiştir. İkisi aynı diskte kalmalı ki dosyalar iki kez yer kaplamasın.</p></details>
-    <details><summary>Emby ücretsiz mi?</summary>
-      <p>Sunucunun kendisi ve temel oynatma özellikleri ücretsiz. Donanım hızlandırmalı dönüştürme (transcoding) ve bazı TV uygulamaları gibi özellikler için Emby Premiere aboneliği gerekiyor.</p></details>
-  </div>
-</section>
+        <!-- INTERACTIVE .ENV BUILDER -->
+        <h3 style="margin:42px 0 14px; font-size:1.18rem;">
+          <span lang="tr">Etkileşimli <code>.env</code> &amp; kaynak hesaplayıcı</span>
+          <span lang="en">Interactive <code>.env</code> &amp; footprint builder</span>
+        </h3>
+        <div class="builder-grid">
+          <div class="builder-controls">
+            <div class="builder-row">
+              <label for="b-lang">
+                <strong><span lang="tr">Arayüz &amp; bildirim dili</span><span lang="en">Dashboard &amp; alert language</span></strong>
+                <span><code>UI_LANGUAGE</code></span>
+              </label>
+              <select id="b-lang">
+                <option value="tr">tr (Türkçe)</option>
+                <option value="en">en (English)</option>
+              </select>
+            </div>
+            <div class="builder-row">
+              <label for="b-autologin">
+                <strong><span lang="tr">Ev ağında şifresiz giriş</span><span lang="en">LAN auto-login</span></strong>
+                <span><span lang="tr"><code>AUTO_LOGIN</code> — Ana sayfadan tek tıkla açılır</span><span lang="en"><code>AUTO_LOGIN</code> — One-click open from Homepage on LAN</span></span>
+              </label>
+              <input type="checkbox" id="b-autologin" checked>
+            </div>
+            <div class="builder-row">
+              <label for="b-data">
+                <strong><span lang="tr">Veri klasörü (tek disk)</span><span lang="en">Data folder (single disk)</span></strong>
+                <span><code>DATA_ROOT</code></span>
+              </label>
+              <input type="text" id="b-data" value="./data" spellcheck="false">
+            </div>
+            <div class="builder-row">
+              <label for="b-ts">
+                <strong>Tailscale (<span lang="tr">ev dışından erişim</span><span lang="en">remote access</span>)</strong>
+                <span><span lang="tr">Port açmadan şifreli bağlantı (+1 container)</span><span lang="en">Encrypted mesh access, no port forwarding (+1 container)</span></span>
+              </label>
+              <input type="checkbox" id="b-ts">
+            </div>
+            <div class="builder-row">
+              <label for="b-vpn">
+                <strong>Gluetun VPN (WireGuard)</strong>
+                <span><span lang="tr">Sadece qBittorrent trafiğini VPN'den geçirir (+1 container)</span><span lang="en">Routes only qBittorrent through WireGuard kill-switch (+1 container)</span></span>
+              </label>
+              <input type="checkbox" id="b-vpn">
+            </div>
+            <div class="builder-row">
+              <label for="b-immich">
+                <strong>Immich (<span lang="tr">fotoğraf yedeği</span><span lang="en">photo backup</span>)</strong>
+                <span><span lang="tr">Google Fotoğraflar alternatifi (+4 container, ~5 GB imaj)</span><span lang="en">Self-hosted photo &amp; ML backup (+4 containers, ~5 GB images)</span></span>
+              </label>
+              <input type="checkbox" id="b-immich">
+            </div>
+            <div class="builder-row">
+              <label for="b-vw">
+                <strong>Vaultwarden (<span lang="tr">şifre kasası</span><span lang="en">password vault</span>)</strong>
+                <span><span lang="tr">Tailscale HTTPS gerektirir (+1 container)</span><span lang="en">Bitwarden-compatible vault, needs Tailscale HTTPS (+1 container)</span></span>
+              </label>
+              <input type="checkbox" id="b-vw">
+            </div>
+          </div>
 
-<footer>
-  <span lang="en">Only download content you have the right to download. Container images by <a href="https://www.linuxserver.io/">LinuxServer.io</a> and the upstream projects. Source on <a href="https://github.com/MihrimatriX/arr-stack">GitHub</a>.</span>
-  <span lang="tr">Yalnızca indirme hakkına sahip olduğun içerikleri indir. Container imajları <a href="https://www.linuxserver.io/">LinuxServer.io</a> ve ilgili projelerden geliyor. Kaynak kodlar <a href="https://github.com/MihrimatriX/arr-stack">GitHub</a>'da.</span>
-</footer>
+          <div class="builder-preview">
+            <div class="builder-summary" id="builder-summary"></div>
+            <div class="code-box">
+              <button type="button" class="copy-btn" data-copy="env-output">
+                <span lang="tr">Kopyala</span><span lang="en">Copy</span>
+              </button>
+              <pre><code id="env-output"></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-</div>
-<script>
-  const services = [
-    ["Homepage", "homepage", 7575,
-     "The start page. One tile per app with its status and live numbers, plus a calendar of upcoming episodes and movies.",
-     "Ana sayfa. Her uygulamanın durumunu ve güncel sayılarını gösteren kartlar, yaklaşan bölüm ve filmlerin takvimi burada."],
-    ["Seerr", "jellyseerr", 5055,
-     "A request page that looks like a streaming app. Family members sign in with their Emby account and ask for movies or shows.",
-     "Dizi-film platformlarına benzeyen bir istek sayfası. Evdekiler Emby hesaplarıyla girip istedikleri filmi ya da diziyi talep ediyor."],
-    ["Sonarr", "sonarr", 8989,
-     "Tracks TV shows. It knows which episodes exist, which you have, and grabs new ones as they air.",
-     "Dizileri takip ediyor. Hangi bölümlerin yayınlandığını, hangilerinin sende olduğunu biliyor ve yeni bölümleri çıktıkça indiriyor."],
-    ["Radarr", "radarr", 7878,
-     "Tracks movies. It waits until a release in the quality you want is available, and can upgrade a file later.",
-     "Filmleri takip ediyor. İstediğin kalitede bir sürüm çıkana kadar bekliyor, daha iyisi çıkarsa dosyayı onunla değiştirebiliyor."],
-    ["Lidarr", "lidarr", 8686,
-     "Tracks music artists and albums, the same way Sonarr does for shows.",
-     "Sonarr'ın diziler için yaptığını müzik için yapıyor: sanatçıları ve albümleri takip ediyor."],
-    ["Prowlarr", "prowlarr", 9696,
-     "Keeps your list of indexers in one place and shares it with Sonarr, Radarr, and Lidarr.",
-     "Indexer'ları tek bir yerden yönetiyor ve listeyi Sonarr, Radarr ve Lidarr ile paylaşıyor."],
-    ["FlareSolverr", "flaresolverr", null,
-     "Runs a headless browser so Prowlarr can reach indexers protected by Cloudflare. It has no UI.",
-     "Prowlarr'ın Cloudflare korumalı sitelere erişebilmesi için arka planda bir tarayıcı çalıştırıyor. Arayüzü yok."],
-    ["Bazarr", "bazarr", 6767,
-     "Finds and downloads subtitles for everything in Sonarr and Radarr, in the languages you set.",
-     "Sonarr ve Radarr'daki tüm içerikler için seçtiğin dillerde altyazı bulup indiriyor."],
-    ["qBittorrent", "qbittorrent", 8080,
-     "The download client. The *arr apps send it torrents and pick up the files when they finish.",
-     "İndirme programı. *arr uygulamaları torrent'leri buraya gönderiyor, indirme bitince dosyaları alıyor."],
-    ["Emby", "emby", 8096,
-     "The media server. It shows your library with posters and plays it in the browser and in apps for TV, phone, and tablet.",
-     "Medya sunucusu. Kütüphaneni afişleriyle listeliyor; tarayıcıdan ya da TV, telefon ve tablet uygulamalarından izlemeni sağlıyor."],
-    ["Recyclarr", "recyclarr", null,
-     "Keeps recommended quality profiles from the TRaSH Guides up to date in Sonarr and Radarr.",
-     "TRaSH Guides'ın önerdiği kalite profillerini Sonarr ve Radarr'da güncel tutuyor."],
-    ["Watchtower", "watchtower", null,
-     "Installs security rebuilds of this stack's containers every night at 04:30. New versions wait until you ask for them.",
-     "Bu stack'teki container'ların güvenlik güncellemelerini her gece 04:30'da alıyor. Yeni sürümler sen isteyene kadar bekliyor."],
-    ["Backup + watchdog", "docker", null,
-     "A nightly backup of all settings, and a restart plus phone notification when an app stops responding.",
-     "Bütün ayarların gece yedeği ve yanıt vermeyen uygulamayı yeniden başlatıp telefonuna bildirim gönderen takip."],
-  ];
-  document.getElementById("service-grid").innerHTML = services.map(([name, icon, port, en, tr]) => `
-    <div class="card">
-      <img src="https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/${icon}.png" alt="" loading="lazy">
-      <div><h3>${name} <span class="port">${port ? ":" + port : "<span lang='en'>no UI</span><span lang='tr'>arayüz yok</span>"}</span></h3>
-      <p lang="en">${en}</p><p lang="tr">${tr}</p></div>
-    </div>`).join("");
+    <!-- FAQ ACCORDION -->
+    <section class="band reveal" id="faq" aria-labelledby="faq-heading">
+      <div class="wrap wrap-narrow">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow"><span lang="tr">SORULAR</span><span lang="en">QUESTIONS</span></div>
+            <h2 id="faq-heading"><span lang="tr">Sık sorulan sorular</span><span lang="en">Frequently asked</span></h2>
+          </div>
+        </div>
 
-  const root = document.documentElement, btn = document.getElementById("lang");
-  const setLang = l => { root.dataset.lang = l; root.lang = l; btn.textContent = l === "en" ? "TR" : "EN"; };
-  let saved = null;
-  try { saved = localStorage.getItem("lang"); } catch {}
-  setLang(saved || (navigator.language.startsWith("tr") ? "tr" : "en"));
-  btn.onclick = () => {
-    const l = root.dataset.lang === "en" ? "tr" : "en";
-    setLang(l);
-    try { localStorage.setItem("lang", l); } catch {}
-  };
-</script>
+        <div class="accordion">
+          <details>
+            <summary>
+              <span lang="tr">Kurulum hata verdi, ne yapmalıyım?</span>
+              <span lang="en">Setup reported a failure. What should I do?</span>
+            </summary>
+            <div class="details-body">
+              <p lang="tr">Önce <code>docker logs arr-setup</code> komutunu çalıştır; <code>!!</code> ile başlayan satırlar hangi serviste sorun olduğunu söyler. Ardından kurulumu tekrar çalıştırmak güvenlidir, biten adımlar atlanır. <code>./install.sh check</code> (veya <code>.\install.ps1 check</code>) tüm bağlantıları test eder.</p>
+              <p lang="en">Run <code>docker logs arr-setup</code>; lines starting with <code>!!</code> show the exact failing app and reason. Re-running the installer is idempotent and skips completed steps. Run <code>./install.sh check</code> (or <code>.\install.ps1 check</code>) to verify all links.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span lang="tr">Ev dışından bağlanmak için modemden port açmalı mıyım?</span>
+              <span lang="en">Should I forward router ports for remote access?</span>
+            </summary>
+            <div class="details-body">
+              <p lang="tr">Hayır. Bu uygulamalar doğrudan internete açılmak için tasarlanmadı. Stack içinde yerleşik gelen <b>Tailscale</b> desteğini Ayarlar sayfasından (<code>TS_AUTHKEY</code>) açarak modemde tek bir port bile açmadan evdeki adreslerinle güvenle bağlanabilirsin. Ayrıntılar <a href="rehber.html#disari">rehberde</a>.</p>
+              <p lang="en">No. Do not expose these ports directly on your router. Enable the built-in <b>Tailscale</b> profile via the Settings page (<code>TS_AUTHKEY</code>) so your phone reaches your LAN addresses and Vaultwarden over an encrypted WireGuard tunnel with zero open ports.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span lang="tr">Şifreyi sonradan değiştirebilir miyim?</span>
+              <span lang="en">Can I change the password later?</span>
+            </summary>
+            <div class="details-body">
+              <p lang="tr">Evet. Ana sayfadaki <b>Ayarlar</b> kartından (<code>:7577</code>) değiştirdiğinde Emby, qBittorrent ve tüm *arr uygulamalarında birlikte güncellenir. Yalnızca Immich açıksa şifresini kendi içinden değiştirmen gerekir.</p>
+              <p lang="en">Yes—change it on the <b>Settings</b> page (<code>:7577</code>). It propagates across Emby, qBittorrent, Seerr, and all *arr apps automatically (only Immich requires changing its password inside Immich itself).</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span lang="tr">Kendi Homepage veya Recyclarr düzenlemelerim ezilir mi?</span>
+              <span lang="en">Will re-running setup overwrite my Homepage or Recyclarr edits?</span>
+            </summary>
+            <div class="details-body">
+              <p lang="tr">Kurulum <code>config/homepage/</code> ve <code>config/recyclarr/recyclarr.yml</code> dosyalarının başına bir işaret satırı koyar. Kendi düzenlemeni korumak için dosyanın ilk yorum satırını silmen yeterli; bir daha dokunmaz.</p>
+              <p lang="en">Setup places a marker comment on line 1 of managed files in <code>config/homepage/</code> and <code>config/recyclarr/recyclarr.yml</code>. Delete that first line to take ownership and setup will never touch the file again.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span lang="tr">Gece yedeğine filmler veya fotoğraflar dahil mi?</span>
+              <span lang="en">Are movies or Immich photos included in nightly backups?</span>
+            </summary>
+            <div class="details-body">
+              <p lang="tr">Hayır. Gece 04:00 yedeği yalnızca <code>config/</code> klasörünü ve <code>.env</code> dosyasını kapsar (şifreler dahil olduğu için güvenli sakla). Medya dosyaları gerekirse yeniden indirilebilir; Immich fotoğrafları (<code>data/photos</code>) ve Postgres veritabanı ise ayrıca yedeklenmelidir.</p>
+              <p lang="en">No. The 04:00 backup archives <code>config/</code> and <code>.env</code> (which contains secrets, so store it privately). Media libraries aren't included, and Immich's photos/database should be backed up separately.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              <span lang="tr">Emby ücretsiz mi?</span>
+              <span lang="en">Is Emby free to use?</span>
+            </summary>
+            <div class="details-body">
+              <p lang="tr">Sunucunun kendisi ve tarayıcı üzerinden oynatma ücretsizdir. Donanım hızlandırmalı dönüştürme (hardware transcoding) ve bazı TV/mobil istemci özellikleri Emby Premiere gerektirir.</p>
+              <p lang="en">The server and browser playback are free. Hardware-accelerated transcoding and certain TV/mobile client apps require Emby Premiere.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <span lang="tr">Yalnızca indirme hakkına sahip olduğun içerikleri indir. Container imajları LinuxServer.io ve ilgili açık kaynak projelerden gelir.</span>
+        <span lang="en">Only download content you have the right to download. Container images come from LinuxServer.io and upstream open-source projects.</span>
+      </div>
+      <div class="footer-links">
+        <a href="rehber.html"><span lang="tr">Kullanım Rehberi</span><span lang="en">Handbook (TR)</span></a>
+        <a href="homelab.svg"><span lang="tr">Statik Şema (SVG)</span><span lang="en">Static Diagram (SVG)</span></a>
+        <a href="https://github.com/MihrimatriX/arr-stack/blob/main/SERVICES.md" target="_blank" rel="noreferrer">SERVICES.md</a>
+        <a href="https://github.com/MihrimatriX/arr-stack" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
 </body>
 </html>

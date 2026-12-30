@@ -1,134 +1,188 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 956" role="img" aria-labelledby="t d">
-  <title id="t">Homelab şeması</title>
-  <desc id="d">Evdeki cihazlar modem üzerinden, dışarıdaki telefon Tailscale tüneliyle sunucuya bağlanır. Sunucuda bir istek Seerr'den Sonarr, Radarr ve Lidarr'a gider, Prowlarr'da aranır, qBittorrent ile iner, kütüphaneye bağlanır, Bazarr altyazısını ekler ve Emby'de izlenir. Arka plandaki servisler yedek, güncelleme ve arıza takibini yapar.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1008" role="img" aria-labelledby="t d">
+  <title id="t">Homelab şeması — arr-stack</title>
+  <desc id="d">Evdeki cihazlar modem üzerinden, dışarıdaki telefon Tailscale tüneliyle sunucuya bağlanır. Sunucuda bir istek Seerr'den Sonarr, Radarr ve Lidarr'a gider, Prowlarr ve FlareSolverr ile aranır, qBittorrent (isteğe bağlı Gluetun VPN üzerinden) ile iner, hardlink ile data/media kütüphanesine bağlanır, Bazarr altyazısını ekler ve Emby'de izlenir. Ayarlar paneli, autologin, yedek, güncelleme ve arıza takibi arka planda çalışır.</desc>
   <!-- port numbers are the defaults from .env.example; update them here when those change -->
   <style>
-    svg { --bg: #fbfaf7; --panel: #fff; --tile: #f4f1ea; --line: #cfc9ba; --text: #1b1d22; --muted: #555c69; --accent: #9a6300; --on: #fff; --home: #177a4a; --away: #6a45c9; }
-    @media (prefers-color-scheme: dark) { svg { --bg: #0d0f14; --panel: #151922; --tile: #1f2532; --line: #3a4358; --text: #e7eaf0; --muted: #a3acbd; --accent: #f5b544; --on: #111; --home: #5fd39a; --away: #b79cff; } }
-    text { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; fill: var(--text); }
-    .bg { fill: var(--bg); } .panel { fill: var(--panel); stroke: var(--line); } .server { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
-    .tile { fill: var(--tile); stroke: var(--line); } .files { stroke: var(--accent); } .opt { stroke: var(--muted); stroke-dasharray: 5 4; } .tunnel { stroke: var(--away); stroke-dasharray: 5 4; }
-    .group { fill: none; stroke: var(--line); }
-    .title { font-size: 16px; font-weight: 700; } .head { font-size: 13px; font-weight: 600; fill: var(--muted); }
-    .name { font-size: 14px; font-weight: 600; } .sub, .lab { font-size: 12.5px; fill: var(--muted); } .port { font-size: 12.5px; fill: var(--muted); text-anchor: end; }
-    .mid { font-size: 12.5px; fill: var(--muted); text-anchor: middle; } .green { font-size: 12.5px; fill: var(--home); font-weight: 600; } .violet { font-size: 12.5px; fill: var(--away); font-weight: 600; }
-    .flow, .net, .home, .away { fill: none; stroke-width: 2; } .flow { stroke: var(--accent); } .net { stroke: var(--muted); } .home { stroke: var(--home); } .away { stroke: var(--away); stroke-dasharray: 6 5; }
-    .dot { fill: var(--accent); } .num { font-size: 12.5px; font-weight: 700; fill: var(--on); text-anchor: middle; }
+    svg {
+      --bg: #f7f5f0; --panel: #ffffff; --tile: #efeae0; --line: #d4cdbe;
+      --text: #171a21; --muted: #525b6c; --accent: #a86200; --on: #ffffff;
+      --home: #137547; --away: #0f766e; --sky: #0369a1;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --bg: #0c0f15; --panel: #131822; --tile: #1a2130; --line: #2d374c;
+        --text: #edf0f7; --muted: #99a4b8; --accent: #f5b544; --on: #14120c;
+        --home: #48d597; --away: #2dd4bf; --sky: #59c1fa;
+      }
+    }
+    text { font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; fill: var(--text); }
+    .mono { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+    .bg { fill: var(--bg); }
+    .panel { fill: var(--panel); stroke: var(--line); stroke-width: 1.25; }
+    .server { fill: var(--panel); stroke: var(--accent); stroke-width: 1.8; }
+    .tile { fill: var(--tile); stroke: var(--line); stroke-width: 1.2; }
+    .files { stroke: var(--accent); }
+    .opt { stroke: var(--away); stroke-dasharray: 5 4; }
+    .tunnel { stroke: var(--away); stroke-dasharray: 5 4; }
+    .group { fill: none; stroke: var(--line); stroke-dasharray: 3 3; }
+    .title { font-size: 15.5px; font-weight: 800; }
+    .head { font-size: 12.5px; font-weight: 700; fill: var(--muted); }
+    .name { font-size: 13.5px; font-weight: 700; }
+    .sub, .lab { font-size: 12px; fill: var(--muted); }
+    .port { font-size: 11.5px; fill: var(--accent); text-anchor: end; font-weight: 600; }
+    .mid { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+    .green { font-size: 12px; fill: var(--home); font-weight: 700; }
+    .teal { font-size: 12px; fill: var(--away); font-weight: 700; }
+    .flow, .net, .home, .away { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .flow { stroke: var(--accent); }
+    .net { stroke: var(--muted); }
+    .home { stroke: var(--home); }
+    .away { stroke: var(--away); stroke-dasharray: 6 4; }
+    .dot { fill: var(--accent); }
+    .num { font-size: 12px; font-weight: 800; fill: var(--on); text-anchor: middle; }
   </style>
   <defs>
-    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10z" style="fill:var(--accent)"/></marker>
-    <marker id="net" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
-    <marker id="home" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10z" style="fill:var(--home)"/></marker>
-    <marker id="away" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10z" style="fill:var(--away)"/></marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 1L9 5 0 9z" style="fill:var(--accent)"/></marker>
+    <marker id="net" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 1L9 5 0 9z" style="fill:var(--muted)"/></marker>
+    <marker id="home" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 1L9 5 0 9z" style="fill:var(--home)"/></marker>
+    <marker id="away" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 1L9 5 0 9z" style="fill:var(--away)"/></marker>
   </defs>
-  <rect class="bg" width="960" height="956" rx="12"/>
 
-  <!-- devices -->
-  <rect class="panel" x="20" y="20" width="310" height="112" rx="12"/>
+  <rect class="bg" width="1000" height="1008" rx="14"/>
+
+  <!-- Top Row: Devices & Network -->
+  <rect class="panel" x="20" y="20" width="320" height="112" rx="12"/>
   <text class="title" x="36" y="46">Evdeki cihazlar</text>
   <text class="lab" x="36" y="70">TV: Emby uygulaması</text>
   <text class="lab" x="36" y="90">Telefon, tablet: Emby uygulaması ve tarayıcı</text>
-  <text class="lab" x="36" y="110">Bilgisayar: tarayıcı</text>
-  <rect class="panel" x="410" y="20" width="160" height="112" rx="12"/>
-  <text class="title" x="426" y="46">Modem</text>
-  <text class="lab" x="426" y="70">Sunucunun adresini</text>
-  <text class="lab" x="426" y="90">sabitler. Dışarıya</text>
-  <text class="lab" x="426" y="110">port açılmaz.</text>
-  <rect class="panel tunnel" x="640" y="20" width="300" height="112" rx="12"/>
-  <text class="title" x="656" y="46">Evde değilken</text>
-  <text class="lab" x="656" y="70">Telefonda Tailscale uygulaması</text>
-  <text class="lab" x="656" y="90">Evdeki adresler aynen çalışır.</text>
-  <text class="lab" x="656" y="110">İsteğe bağlı</text>
-  <path class="home" d="M332 76H408" marker-start="url(#home)" marker-end="url(#home)"/>
-  <text class="green" x="351" y="66">Wi-Fi</text>
-  <path class="home" d="M490 132V178" marker-end="url(#home)"/>
-  <text class="green" text-anchor="end" x="482" y="160">http://SUNUCU-IP:port</text>
-  <path class="away" d="M665 132V178" marker-end="url(#away)"/>
-  <text class="violet" x="677" y="160">şifreli tünel</text>
+  <text class="lab" x="36" y="110">Bilgisayar: tarayıcı (Homepage)</text>
 
-  <!-- server -->
-  <rect class="server" x="20" y="180" width="680" height="722" rx="14"/>
-  <text class="title" x="40" y="208">Sunucu: Docker çalışan bilgisayar</text>
-  <text class="head" x="40" y="238">Herkesin açtığı ekranlar (kutudaki sayı: port)</text>
-  <g transform="translate(40 250)"><rect class="tile" width="120" height="56" rx="8"/><text class="name" x="12" y="24">Emby</text><text class="sub" x="12" y="43">8096 · izle</text></g>
-  <g transform="translate(170 250)"><rect class="tile" width="120" height="56" rx="8"/><text class="name" x="12" y="24">Homepage</text><text class="sub" x="12" y="43">7575 · panel</text></g>
-  <g transform="translate(300 250)"><rect class="tile" width="120" height="56" rx="8"/><text class="name" x="12" y="24">Seerr</text><text class="sub" x="12" y="43">5055 · iste</text></g>
-  <g transform="translate(430 250)"><rect class="tile opt" width="120" height="56" rx="8"/><text class="name" x="12" y="24">Immich</text><text class="sub" x="12" y="43">2283 · fotoğraf</text></g>
-  <g transform="translate(560 250)"><rect class="tile opt" width="120" height="56" rx="8"/><text class="name" x="12" y="24">Vaultwarden</text><text class="sub" x="12" y="43">şifre kasası</text></g>
+  <rect class="panel" x="412" y="20" width="184" height="112" rx="12"/>
+  <text class="title" x="428" y="46">Modem / LAN</text>
+  <text class="lab" x="428" y="70">Sunucunun IP'sini</text>
+  <text class="lab" x="428" y="90">sabitler. Dışarıya</text>
+  <text class="lab" x="428" y="110">port açılmaz.</text>
 
-  <!-- request flow -->
-  <text class="head" x="440" y="356">Senin yönettiğin ekranlar</text>
-  <g transform="translate(40 370)"><rect class="tile files" width="150" height="306" rx="8"/><text class="name" x="12" y="24">data/media</text><text class="sub" x="12" y="43">movies: filmler</text><text class="sub" x="12" y="61">tv: diziler</text><text class="sub" x="12" y="79">music: müzik</text></g>
-  <text class="lab" x="52" y="640">Kütüphane. Emby</text>
-  <text class="lab" x="52" y="658">buradan oynatır.</text>
-  <rect class="group" x="290" y="370" width="140" height="132" rx="10"/>
-  <g transform="translate(298 378)"><rect class="tile" width="124" height="36" rx="7"/><text class="name" x="10" y="23">Sonarr</text><text class="port" x="114" y="23">8989</text></g>
-  <g transform="translate(298 418)"><rect class="tile" width="124" height="36" rx="7"/><text class="name" x="10" y="23">Radarr</text><text class="port" x="114" y="23">7878</text></g>
-  <g transform="translate(298 458)"><rect class="tile" width="124" height="36" rx="7"/><text class="name" x="10" y="23">Lidarr</text><text class="port" x="114" y="23">8686</text></g>
-  <g transform="translate(540 370)"><rect class="tile" width="140" height="56" rx="8"/><text class="name" x="12" y="24">Prowlarr</text><text class="sub" x="12" y="43">9696 · arama</text></g>
-  <g transform="translate(540 532)"><rect class="tile" width="140" height="56" rx="8"/><text class="name" x="12" y="24">qBittorrent</text><text class="sub" x="12" y="43">8080 · torrent 6881</text></g>
-  <g transform="translate(540 620)"><rect class="tile" width="140" height="56" rx="8"/><text class="name" x="12" y="24">Bazarr</text><text class="sub" x="12" y="43">6767 · altyazı</text></g>
-  <g transform="translate(290 532)"><rect class="tile files" width="140" height="56" rx="8"/><text class="name" x="12" y="24">data/torrents</text><text class="sub" x="12" y="43">inen dosyalar</text></g>
-  <path class="flow" d="M360 306V368" marker-end="url(#flow)"/>
-  <circle class="dot" cx="360" cy="336" r="10"/><text class="num" x="360" y="340.5">1</text>
-  <text class="lab" x="376" y="341">istek</text>
-  <path class="flow" d="M430 398H538" marker-end="url(#flow)"/>
-  <circle class="dot" cx="484" cy="398" r="10"/><text class="num" x="484" y="402.5">2</text>
-  <text class="mid" x="484" y="380">arar</text>
-  <path class="flow" d="M430 478H610V530" marker-end="url(#flow)"/>
-  <circle class="dot" cx="484" cy="478" r="10"/><text class="num" x="484" y="482.5">3</text>
-  <text class="lab" x="502" y="470">indirmeye gönderir</text>
-  <path class="flow" d="M540 560H432" marker-end="url(#flow)"/>
-  <circle class="dot" cx="484" cy="560" r="10"/><text class="num" x="484" y="564.5">4</text>
-  <text class="mid" x="484" y="542">indirir</text>
-  <path class="flow" d="M290 560H192" marker-end="url(#flow)"/>
-  <circle class="dot" cx="240" cy="560" r="10"/><text class="num" x="240" y="564.5">5</text>
-  <text class="mid" x="240" y="542">adlandırıp</text>
-  <text class="mid" x="240" y="585">bağlar</text>
-  <path class="flow" d="M540 648H192" marker-end="url(#flow)"/>
-  <circle class="dot" cx="365" cy="648" r="10"/><text class="num" x="365" y="652.5">6</text>
-  <text class="mid" x="365" y="630">altyazıyı ekler</text>
-  <path class="flow" d="M100 370V308" marker-end="url(#flow)"/>
-  <circle class="dot" cx="100" cy="340" r="10"/><text class="num" x="100" y="344.5">7</text>
-  <text class="lab" x="116" y="345">izlersin</text>
+  <rect class="panel tunnel" x="660" y="20" width="320" height="112" rx="12"/>
+  <text class="title" x="676" y="46">Evde değilken (Tailscale)</text>
+  <text class="lab" x="676" y="70">Telefonda Tailscale uygulaması</text>
+  <text class="lab" x="676" y="90">Evdeki adresler + Vaultwarden HTTPS</text>
+  <text class="lab" x="676" y="110">İsteğe bağlı · port yönlendirme yok</text>
 
-  <!-- background -->
-  <text class="head" x="40" y="716">Arka planda çalışanlar (ekranları yok, durumları panelde görünür)</text>
-  <g transform="translate(40 728)"><rect class="tile" width="120" height="56" rx="8"/><text class="name" x="12" y="24">FlareSolverr</text><text class="sub" x="12" y="43">Cloudflare için</text></g>
-  <g transform="translate(170 728)"><rect class="tile" width="120" height="56" rx="8"/><text class="name" x="12" y="24">Recyclarr</text><text class="sub" x="12" y="43">05:00 kalite</text></g>
-  <g transform="translate(300 728)"><rect class="tile" width="120" height="56" rx="8"/><text class="name" x="12" y="24">Watchtower</text><text class="sub" x="12" y="43">04:30 güncelleme</text></g>
-  <g transform="translate(430 728)"><rect class="tile" width="120" height="56" rx="8"/><text class="name" x="12" y="24">backup</text><text class="sub" x="12" y="43">04:00 yedek</text></g>
-  <g transform="translate(560 728)"><rect class="tile" width="120" height="56" rx="8"/><text class="name" x="12" y="24">watchdog</text><text class="sub" x="12" y="43">arıza takibi</text></g>
-  <text class="head" x="40" y="814">Diğer klasörler</text>
-  <g transform="translate(40 826)"><rect class="tile files" width="150" height="56" rx="8"/><text class="name" x="12" y="24">config</text><text class="sub" x="12" y="43">uygulama ayarları</text></g>
-  <g transform="translate(430 826)"><rect class="tile files" width="120" height="56" rx="8"/><text class="name" x="12" y="24">backups</text><text class="sub" x="12" y="43">son 14 gün</text></g>
-  <g transform="translate(560 826)"><rect class="tile files opt" width="120" height="56" rx="8"/><text class="name" x="12" y="24">data/photos</text><text class="sub" x="12" y="43">yedeğe girmez</text></g>
-  <path class="net" d="M190 854H428" marker-end="url(#net)"/>
-  <text class="mid" x="310" y="844">her gece kopyalanır</text>
+  <path class="home" d="M342 76H410" marker-start="url(#home)" marker-end="url(#home)"/>
+  <text class="green" x="355" y="66">Wi-Fi</text>
+  <path class="home" d="M504 132V178" marker-end="url(#home)"/>
+  <text class="green mono" text-anchor="end" x="494" y="160">http://SUNUCU-IP:port</text>
+  <path class="away" d="M700 132V178" marker-end="url(#away)"/>
+  <text class="teal" x="712" y="160">şifreli WireGuard tüneli</text>
 
-  <!-- internet -->
-  <rect class="panel" x="760" y="330" width="180" height="470" rx="12"/>
-  <text class="title" x="776" y="356">İnternet</text>
-  <g transform="translate(776 370)"><rect class="tile" width="150" height="56" rx="8"/><text class="name" x="12" y="24">Arama siteleri</text><text class="sub" x="12" y="43">sürüm listeleri</text></g>
-  <g transform="translate(776 532)"><rect class="tile" width="150" height="56" rx="8"/><text class="name" x="12" y="24">Torrent ağı</text><text class="sub" x="12" y="43">istersen VPN ile</text></g>
-  <g transform="translate(776 620)"><rect class="tile" width="150" height="56" rx="8"/><text class="name" x="12" y="24">Altyazı siteleri</text><text class="sub" x="12" y="43">Türkçe, İngilizce</text></g>
-  <g transform="translate(776 728)"><rect class="tile" width="150" height="56" rx="8"/><text class="name" x="12" y="24">ntfy</text><text class="sub" x="12" y="43">telefona bildirim</text></g>
-  <path class="net" d="M680 398H774" marker-end="url(#net)"/>
-  <path class="net" d="M680 560H774" marker-end="url(#net)"/>
-  <path class="net" d="M680 648H774" marker-end="url(#net)"/>
-  <path class="net" d="M680 756H774" marker-end="url(#net)"/>
+  <!-- Main Server Container -->
+  <rect class="server" x="20" y="180" width="732" height="768" rx="14"/>
+  <text class="title" x="40" y="208">Sunucu: Docker Compose Stack</text>
 
-  <!-- legend -->
-  <circle class="dot" cx="30" cy="929" r="10"/><text class="num" x="30" y="933.5">1</text>
-  <text class="lab" x="46" y="933">bir isteğin yolu</text>
-  <rect class="tile files" x="170" y="920" width="26" height="18" rx="4"/>
-  <text class="lab" x="204" y="933">diskteki klasör</text>
-  <rect class="tile opt" x="320" y="920" width="26" height="18" rx="4"/>
-  <text class="lab" x="354" y="933">isteğe bağlı</text>
-  <path class="home" d="M455 929H485"/>
-  <text class="lab" x="493" y="933">ev ağı</text>
-  <path class="away" d="M555 929H585"/>
-  <text class="lab" x="593" y="933">Tailscale tüneli</text>
-  <path class="net" d="M712 929H742"/>
-  <text class="lab" x="750" y="933">internet trafiği ve yedek</text>
+  <!-- Row 1: Everyday Apps -->
+  <text class="head" x="40" y="236">Herkesin açtığı ekranlar ve yönetim girişi</text>
+  <g transform="translate(40 248)"><rect class="tile" width="128" height="56" rx="8"/><text class="name" x="12" y="24">Emby</text><text class="sub" x="12" y="43"><tspan class="mono">8096</tspan> · izle</text></g>
+  <g transform="translate(180 248)"><rect class="tile" width="128" height="56" rx="8"/><text class="name" x="12" y="24">Homepage</text><text class="sub" x="12" y="43"><tspan class="mono">7575</tspan> · panel</text></g>
+  <g transform="translate(320 248)"><rect class="tile" width="128" height="56" rx="8"/><text class="name" x="12" y="24">Seerr</text><text class="sub" x="12" y="43"><tspan class="mono">5055</tspan> · iste</text></g>
+  <g transform="translate(460 248)"><rect class="tile" width="136" height="56" rx="8"/><text class="name" x="12" y="24">Ayarlar</text><text class="sub" x="12" y="43"><tspan class="mono">7577</tspan> · autologin</text></g>
+  <g transform="translate(608 248)"><rect class="tile opt" width="124" height="56" rx="8"/><text class="name" x="12" y="24">Tailscale</text><text class="sub" x="12" y="43">uzak tünel</text></g>
+
+  <!-- Request Flow Area -->
+  <text class="head" x="546" y="352">Otomasyon &amp; indirme</text>
+  <g transform="translate(40 366)">
+    <rect class="tile files" width="154" height="330" rx="9"/>
+    <text class="name mono" x="12" y="26">data/media/</text>
+    <text class="sub mono" x="12" y="48">├── movies/</text>
+    <text class="sub mono" x="12" y="66">├── tv/</text>
+    <text class="sub mono" x="12" y="84">└── music/</text>
+    <text class="lab" x="12" y="286">Kütüphane. Emby</text>
+    <text class="lab" x="12" y="304">buradan oynatır.</text>
+  </g>
+
+  <rect class="group" x="292" y="366" width="152" height="136" rx="10"/>
+  <g transform="translate(300 374)"><rect class="tile" width="136" height="36" rx="7"/><text class="name" x="10" y="23">Sonarr</text><text class="port mono" x="126" y="23">:8989</text></g>
+  <g transform="translate(300 416)"><rect class="tile" width="136" height="36" rx="7"/><text class="name" x="10" y="23">Radarr</text><text class="port mono" x="126" y="23">:7878</text></g>
+  <g transform="translate(300 458)"><rect class="tile" width="136" height="36" rx="7"/><text class="name" x="10" y="23">Lidarr</text><text class="port mono" x="126" y="23">:8686</text></g>
+
+  <g transform="translate(292 536)"><rect class="tile files" width="152" height="58" rx="8"/><text class="name mono" x="12" y="25">data/torrents/</text><text class="sub" x="12" y="44">aktif indirmeler</text></g>
+
+  <g transform="translate(546 366)"><rect class="tile" width="186" height="56" rx="8"/><text class="name" x="12" y="24">Prowlarr</text><text class="port mono" x="176" y="24">:9696</text><text class="sub" x="12" y="43">indexer (+FlareSolverr)</text></g>
+  <g transform="translate(546 536)"><rect class="tile" width="186" height="56" rx="8"/><text class="name" x="12" y="24">qBittorrent</text><text class="port mono" x="176" y="24">:8080</text><text class="sub" x="12" y="43">torrent istemcisi (:6881)</text></g>
+  <g transform="translate(546 602)"><rect class="tile opt" width="186" height="34" rx="7"/><text class="name" x="12" y="22">Gluetun VPN</text><text class="port mono" x="176" y="22">WireGuard</text></g>
+  <g transform="translate(546 646)"><rect class="tile" width="186" height="50" rx="8"/><text class="name" x="12" y="22">Bazarr</text><text class="port mono" x="176" y="22">:6767</text><text class="sub" x="12" y="40">Türkçe &amp; İngilizce altyazı</text></g>
+
+  <!-- Step Arrows 1-7 -->
+  <path class="flow" d="M384 304V364" marker-end="url(#flow)"/>
+  <circle class="dot" cx="384" cy="334" r="10"/><text class="num" x="384" y="338.5">1</text>
+  <text class="lab" x="400" y="339">istek</text>
+
+  <path class="flow" d="M444 394H544" marker-end="url(#flow)"/>
+  <circle class="dot" cx="494" cy="394" r="10"/><text class="num" x="494" y="398.5">2</text>
+  <text class="mid" x="494" y="376">arar</text>
+
+  <path class="flow" d="M444 476H638V534" marker-end="url(#flow)"/>
+  <circle class="dot" cx="494" cy="476" r="10"/><text class="num" x="494" y="480.5">3</text>
+  <text class="lab" x="512" y="468">indirmeye gönderir</text>
+
+  <path class="flow" d="M546 564H446" marker-end="url(#flow)"/>
+  <circle class="dot" cx="494" cy="564" r="10"/><text class="num" x="494" y="568.5">4</text>
+  <text class="mid" x="494" y="547">indirir</text>
+
+  <path class="flow" d="M292 564H196" marker-end="url(#flow)"/>
+  <circle class="dot" cx="244" cy="564" r="10"/><text class="num" x="244" y="568.5">5</text>
+  <text class="mid" x="244" y="546">hardlink</text>
+  <text class="mid" x="244" y="588">0 ekstra yer</text>
+
+  <path class="flow" d="M546 671H196" marker-end="url(#flow)"/>
+  <circle class="dot" cx="370" cy="671" r="10"/><text class="num" x="370" y="675.5">6</text>
+  <text class="mid" x="370" y="653">altyazıyı ekler</text>
+
+  <path class="flow" d="M104 366V306" marker-end="url(#flow)"/>
+  <circle class="dot" cx="104" cy="336" r="10"/><text class="num" x="104" y="340.5">7</text>
+  <text class="lab" x="120" y="341">izlersin</text>
+
+  <!-- Background Services -->
+  <text class="head" x="40" y="736">Arka planda çalışanlar (durumları Homepage'de görünür)</text>
+  <g transform="translate(40 748)"><rect class="tile" width="128" height="54" rx="8"/><text class="name" x="12" y="23">FlareSolverr</text><text class="sub" x="12" y="42">Cloudflare proxy</text></g>
+  <g transform="translate(180 748)"><rect class="tile" width="128" height="54" rx="8"/><text class="name" x="12" y="23">Recyclarr</text><text class="sub" x="12" y="42">05:00 kalite</text></g>
+  <g transform="translate(320 748)"><rect class="tile" width="128" height="54" rx="8"/><text class="name" x="12" y="23">Watchtower</text><text class="sub" x="12" y="42">04:30 yamalar</text></g>
+  <g transform="translate(460 748)"><rect class="tile" width="128" height="54" rx="8"/><text class="name" x="12" y="23">backup</text><text class="sub" x="12" y="42">04:00 yedek</text></g>
+  <g transform="translate(600 748)"><rect class="tile" width="132" height="54" rx="8"/><text class="name" x="12" y="23">watchdog</text><text class="sub" x="12" y="42">60s arıza takibi</text></g>
+
+  <!-- Storage & Optional Apps -->
+  <text class="head" x="40" y="832">Ayar klasörleri &amp; isteğe bağlı uygulamalar</text>
+  <g transform="translate(40 844)"><rect class="tile files" width="144" height="58" rx="8"/><text class="name mono" x="12" y="25">config/ + .env</text><text class="sub" x="12" y="44">uygulama ayarları</text></g>
+  <g transform="translate(268 844)"><rect class="tile files" width="136" height="58" rx="8"/><text class="name mono" x="12" y="25">backups/</text><text class="sub" x="12" y="44">son 14 gün</text></g>
+  <g transform="translate(426 844)"><rect class="tile opt" width="146" height="58" rx="8"/><text class="name" x="12" y="24">Immich</text><text class="sub" x="12" y="44"><tspan class="mono">2283</tspan> · fotoğraf</text></g>
+  <g transform="translate(586 844)"><rect class="tile opt" width="146" height="58" rx="8"/><text class="name" x="12" y="24">Vaultwarden</text><text class="sub" x="12" y="44"><tspan class="mono">8222</tspan> · şifre kasası</text></g>
+  <path class="net" d="M184 873H266" marker-end="url(#net)"/>
+  <text class="mid" x="225" y="863">04:00</text>
+
+  <!-- Internet Zone -->
+  <rect class="panel" x="784" y="330" width="196" height="520" rx="12"/>
+  <text class="title" x="800" y="356">İnternet</text>
+  <g transform="translate(800 368)"><rect class="tile" width="164" height="54" rx="8"/><text class="name" x="12" y="23">Arama siteleri</text><text class="sub" x="12" y="42">sürüm listeleri</text></g>
+  <g transform="translate(800 536)"><rect class="tile" width="164" height="54" rx="8"/><text class="name" x="12" y="23">Torrent ağı</text><text class="sub" x="12" y="42">istersen VPN ile</text></g>
+  <g transform="translate(800 644)"><rect class="tile" width="164" height="54" rx="8"/><text class="name" x="12" y="23">Altyazı siteleri</text><text class="sub" x="12" y="42">Türkçe, İngilizce</text></g>
+  <g transform="translate(800 748)"><rect class="tile" width="164" height="54" rx="8"/><text class="name" x="12" y="23">ntfy.sh</text><text class="sub" x="12" y="42">telefona bildirim</text></g>
+  <path class="net" d="M732 394H798" marker-end="url(#net)"/>
+  <path class="net" d="M732 564H798" marker-end="url(#net)"/>
+  <path class="away" d="M732 619H766V574H798" marker-end="url(#away)"/>
+  <path class="net" d="M732 671H798" marker-end="url(#net)"/>
+  <path class="net" d="M732 775H798" marker-end="url(#net)"/>
+
+  <!-- Legend -->
+  <circle class="dot" cx="30" cy="978" r="10"/><text class="num" x="30" y="982.5">1</text>
+  <text class="lab" x="46" y="982">bir isteğin yolu</text>
+  <rect class="tile files" x="166" y="969" width="24" height="18" rx="4"/>
+  <text class="lab" x="198" y="982">diskteki klasör</text>
+  <rect class="tile opt" x="310" y="969" width="24" height="18" rx="4"/>
+  <text class="lab" x="342" y="982">isteğe bağlı</text>
+  <path class="home" d="M438 978H468"/>
+  <text class="lab" x="476" y="982">ev ağı</text>
+  <path class="away" d="M534 978H564"/>
+  <text class="lab" x="572" y="982">Tailscale / Gluetun tüneli</text>
+  <path class="net" d="M744 978H774"/>
+  <text class="lab" x="782" y="982">internet trafiği &amp; yedek</text>
 </svg>

@@ -1,401 +1,471 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ev sunucusu rehberi · arr-stack</title>
-<meta name="description" content="arr-stack kurulduktan sonra hangi uygulama nerede çalışır, ev ağından ve dışarıdan nasıl açılır.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23f5b544'/><path d='M12 9l12 7-12 7z' fill='%23111'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #0d0f14; --panel: #151922; --line: #2b3242; --text: #e7eaf0; --muted: #a3acbd;
-    --accent: #f5b544; --link: #5ec2ff; --home: #5fd39a; --away: #b79cff;
-  }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #fbfaf7; --panel: #ffffff; --line: #ddd8cc; --text: #1b1d22; --muted: #555c69;
-            --accent: #9a6300; --link: #0a6ea8; --home: #177a4a; --away: #6a45c9; }
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 Inter, system-ui, sans-serif; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
-  a { color: var(--link); }
-  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
-  code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
-  code { font-size: .9em; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
-  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
-        overflow-x: auto; font-size: 14px; line-height: 1.55; margin: 12px 0; }
-  pre code { background: none; border: 0; padding: 0; font-size: 1em; overflow-wrap: normal; }
-  p, li { max-width: 70ch; }
-
-  nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
-  .logo { font-weight: 800; letter-spacing: -.02em; text-decoration: none; color: var(--text); }
-  .logo span { color: var(--accent); }
-  header { padding: 28px 0 28px; }
-  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.12; letter-spacing: -.03em; margin: 0 0 14px; max-width: 18ch; }
-  header p { font-size: 1.1rem; color: var(--muted); margin: 0; }
-  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
-  .toc a { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
-           font-size: .9rem; color: var(--text); text-decoration: none; }
-  .toc a:hover { border-color: var(--accent); }
-
-  .ipbar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-block: 1px solid var(--line); }
-  .ipbar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 12px; }
-  .ipbar label { font-weight: 600; }
-  .ipbar input { font: 600 1rem "JetBrains Mono", ui-monospace, monospace; width: 13.5em; padding: 8px 10px; color: var(--text);
-                 background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; }
-  .ipbar span { color: var(--muted); font-size: .9rem; }
-
-  section { padding: 44px 0; border-bottom: 1px solid var(--line); }
-  h2 { font-size: 1.65rem; letter-spacing: -.02em; line-height: 1.25; margin: 0 0 10px; }
-  h3 { font-size: 1.1rem; margin: 28px 0 6px; }
-  .lead { color: var(--muted); margin: 0 0 22px; }
-  .note { border-left: 3px solid var(--accent); padding: 2px 0 2px 16px; margin: 20px 0; }
-
-  figure { margin: 0; }
-  figure img { display: block; width: 100%; min-width: 800px; height: auto; }
-  figcaption { color: var(--muted); font-size: .9rem; margin-top: 8px; }
-
-  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-  table { border-collapse: collapse; width: 100%; min-width: 620px; }
-  th, td { text-align: left; padding: 11px 14px; border-top: 1px solid var(--line); vertical-align: top; font-size: .95rem; }
-  thead th { border-top: 0; font-size: .85rem; color: var(--muted); font-weight: 600; }
-  tbody th { font-weight: 600; white-space: nowrap; }
-  td .mono { white-space: nowrap; font-size: .9rem; }
-
-  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; }
-  ol.steps > li { counter-increment: s; position: relative; padding: 0 0 20px 46px; max-width: none; }
-  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
-                          display: grid; place-items: center; font-weight: 800; font-size: 14px; border: 2px solid var(--accent); color: var(--accent); }
-  ol.steps b { display: block; }
-  ol.steps p { margin: 4px 0; }
-
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .two > div { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 18px; min-width: 0; }
-  .two h3 { margin-top: 0; }
-  .two ul { margin: 0; padding-left: 20px; }
-
-  details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 13px 18px; margin-bottom: 10px; }
-  summary { cursor: pointer; font-weight: 600; }
-  footer { padding: 28px 0 48px; color: var(--muted); font-size: .9rem; }
-
-  @media (max-width: 760px) {
-    .two { grid-template-columns: 1fr; }
-    .ipbar span { display: none; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const s = localStorage.getItem("color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch {}
+  </script>
+  <title>Ev sunucusu rehberi · arr-stack</title>
+  <meta name="description" content="arr-stack kurulduktan sonra hangi uygulama nerede çalışır, ev ağından ve dışarıdan nasıl açılır, VPN, Immich, Vaultwarden ve bakım rehberi.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23f5b544'/><path d='M12 9l12 7-12 7z' fill='%2314120c'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    html { scroll-padding-top: 136px; }
+    section.band { scroll-margin-top: 136px; }
+    .guide-hero { padding: 40px 0 28px; }
+    .guide-hero h1 { font-size: clamp(2rem, 4.4vw, 3rem); letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 12px; }
+    .guide-hero p { color: var(--muted); font-size: 1.06rem; margin: 0; max-width: 64ch; }
+    .toc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+    .toc-chips a {
+      display: inline-block; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--bg-elevated);
+      color: var(--text); text-decoration: none; font-size: 0.86rem; font-weight: 600;
+    }
+    .toc-chips a:hover { border-color: var(--amber); }
+    .sticky-ipbar {
+      position: sticky; top: 64px; z-index: 40;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-block: 1px solid var(--line);
+    }
+    .sticky-ipbar .wrap {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-block: 10px;
+    }
+    .sticky-ipbar label { font-weight: 700; font-size: 0.9rem; }
+    .sticky-ipbar input {
+      font-family: var(--font-mono); font-weight: 600; font-size: 0.92rem;
+      width: 13.5em; padding: 7px 10px; color: var(--text);
+      background: var(--bg-code); border: 1px solid var(--amber); border-radius: var(--radius-sm);
+    }
+    .sticky-ipbar span { color: var(--muted); font-size: 0.86rem; }
+    figure { margin: 0; }
+    figure .table-scroll { padding: 12px; background: var(--bg-inset); }
+    figure img { display: block; width: 100%; min-width: 760px; height: auto; }
+    figcaption { color: var(--muted); font-size: 0.88rem; margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+    section.band h2 { font-size: clamp(1.45rem, 2.8vw, 1.9rem); letter-spacing: -0.025em; margin-bottom: 10px; }
+    section.band h3 { font-size: 1.08rem; margin: 28px 0 8px; }
+    section.band p, section.band li { max-width: 72ch; }
+    .two-col > .panel-card ul { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap: 6px; font-size: 0.93rem; }
+    @media (max-width: 760px) { .sticky-ipbar span { display: none; } }
+  </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">İçeriğe geç</a>
 
-<div class="wrap">
-  <nav>
-    <a class="logo" href="index.html">arr<span>-</span>stack</a>
-    <a href="https://github.com/MihrimatriX/arr-stack">GitHub</a>
+  <nav class="site-nav" aria-label="Rehber gezintisi">
+    <div class="wrap site-nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5L13.5 8 4 13.5V2.5z"/></svg>
+        </span>
+        <span>arr<span class="brand-dash">-</span>stack</span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="index.html#map">Canlı Harita</a></li>
+        <li><a href="#kurulum">Kurulum</a></li>
+        <li><a href="#adresler">Adresler</a></li>
+        <li><a href="#disari">Tailscale</a></li>
+        <li><a href="#vpn">VPN</a></li>
+        <li><a href="#bakim">Bakım</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="btn icon-only" id="theme-toggle" type="button" aria-label="Tema değiştir">
+          <span class="theme-icon-dark" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </span>
+          <span class="theme-icon-light" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+        </button>
+        <a class="btn compact primary" href="index.html#map">Canlı Harita</a>
+        <a class="btn compact" href="https://github.com/MihrimatriX/arr-stack" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </div>
   </nav>
-  <header>
-    <h1>Ev sunucusu rehberi</h1>
-    <p>Hangi uygulama nerede çalışıyor, evdeki telefon ve TV'den nasıl açılıyor, dışarıdayken nasıl bağlanılıyor.</p>
-    <ul class="toc">
-      <li><a href="#nerede">Ne nerede çalışıyor?</a></li>
-      <li><a href="#kurulum">Kurulum</a></li>
-      <li><a href="#adresler">Adresler</a></li>
-      <li><a href="#evag">Ev ağından açmak</a></li>
-      <li><a href="#disari">Dışarıdan bağlanmak</a></li>
-      <li><a href="#vpn">İndirmeler için VPN</a></li>
-      <li><a href="#ek">Fotoğraf ve şifre kasası</a></li>
-      <li><a href="#bakim">Bakım ve yedek</a></li>
-      <li><a href="#makine">Hangi bilgisayara?</a></li>
-      <li><a href="#sorun">Sorun giderme</a></li>
-    </ul>
+
+  <header class="guide-hero">
+    <div class="wrap wrap-narrow">
+      <div class="eyebrow">KULLANIM REHBERİ · ADIM ADIM</div>
+      <h1>Ev sunucusu rehberi</h1>
+      <p>Hangi uygulama nerede çalışıyor, evdeki telefon ve TV'den nasıl açılıyor, Tailscale ile dışarıdan nasıl bağlanılıyor, VPN ve yedekler nasıl yönetiliyor.</p>
+      <ul class="toc-chips">
+        <li><a href="#nerede">Ne nerede çalışıyor?</a></li>
+        <li><a href="#kurulum">Kurulum</a></li>
+        <li><a href="#adresler">Adresler</a></li>
+        <li><a href="#evag">Ev ağından açmak</a></li>
+        <li><a href="#disari">Dışarıdan bağlanmak</a></li>
+        <li><a href="#vpn">İndirmeler için VPN</a></li>
+        <li><a href="#ek">Fotoğraf ve şifre kasası</a></li>
+        <li><a href="#bakim">Bakım ve yedek</a></li>
+        <li><a href="#makine">Hangi bilgisayara?</a></li>
+        <li><a href="#sorun">Sorun giderme</a></li>
+      </ul>
+    </div>
   </header>
-</div>
 
-<div class="ipbar">
-  <div class="wrap">
-    <label for="ip">Sunucunun adresi</label>
-    <input id="ip" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="ör. 192.168.1.20">
-    <span>Buraya yazınca sayfadaki bütün bağlantılar güncellenir. Kurulumun sonunda ekrana yazılıyor.</span>
-  </div>
-</div>
-
-<main class="wrap">
-
-<section id="nerede">
-  <h2>Ne nerede çalışıyor?</h2>
-  <p class="lead">Bütün uygulamalar tek bir bilgisayarda, yani sunucuda çalışır. Telefona ve TV'ye yalnızca izleme uygulaması kurarsın. Yönetim ekranları tarayıcıdan açılır.</p>
-
-  <figure>
-    <div class="scroll"><img src="homelab.svg" width="960" height="956" alt="Homelab şeması: evdeki cihazlar modem üzerinden, dışarıdaki telefon Tailscale tüneliyle sunucuya bağlanır. Sunucudaki uygulamalar, portları, klasörler ve internete çıkan bağlantılar."></div>
-    <figcaption>Turuncu numaralar bir isteğin yolunu gösterir, sırası aşağıda. Telefonda yana kaydır ya da <a href="homelab.svg">şemayı tek başına aç</a>.</figcaption>
-  </figure>
-
-  <h3>Bir istek nasıl filme dönüşüyor?</h3>
-  <ol>
-    <li>Seerr'de filmi istersin. İstek Radarr'a gider (dizide Sonarr'a). Senin işin burada biter.</li>
-    <li>Radarr, Prowlarr üzerinden arama sitelerine bakar ve uygun sürümü seçer.</li>
-    <li>Seçtiğini qBittorrent'e gönderir.</li>
-    <li>qBittorrent dosyayı <code>data/torrents</code> içine indirir.</li>
-    <li>Radarr dosyayı düzgün bir adla <code>data/media</code> içine bağlar. Dosya diskte ikinci kez yer kaplamaz.</li>
-    <li>Bazarr altyazısını ekler.</li>
-    <li>Film Emby'de belirir.</li>
-  </ol>
-  <p>Sunucu açık olduğu sürece bunların hepsi çalışır. Kapanırsa film izlenmez, indirme de yapılmaz.</p>
-</section>
-
-<section id="kurulum">
-  <h2>Kurulum</h2>
-  <p class="lead">Tek komut. Şifreyi üretir, uygulamaları indirir, birbirine bağlar ve sonunda her bağlantıyı test eder.</p>
-  <ol class="steps">
-    <li><b>Docker'ı kur</b>
-      <p>Windows'ta <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a>, Linux'ta <a href="https://docs.docker.com/engine/install/">Docker Engine</a>. Windows'ta kurduktan sonra bir kez aç.</p></li>
-    <li><b>Proje klasöründe kurulumu çalıştır</b>
-      <p>Windows (PowerShell):</p>
-      <pre><code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
-      <p>Linux veya macOS:</p>
-      <pre><code>./install.sh</code></pre>
-      <p>İlk seferde yaklaşık 7 GB indirir. Windows, güvenlik duvarı için onay isteyebilir; evdeki diğer cihazların bağlanabilmesi için "Evet" de.</p></li>
-    <li><b>Adresi ve şifreyi al</b>
-      <p>Ekranın sonunda ana sayfanın adresi yazar. Kullanıcı adın <code>admin</code>. Şifren, proje klasöründeki <code>.env</code> dosyasında <code>STACK_PASSWORD</code> satırında. Ana sayfadan açtığın uygulamalar bunu sormaz; TV ve telefondaki Emby uygulaması sorar.</p></li>
-    <li><b>Adresi bu sayfanın üstündeki kutuya yaz</b>
-      <p>Yalnızca IP kısmını yaz, ör. <code>192.168.1.20</code>.</p></li>
-  </ol>
-  <p class="note">Bir ayarı, şifreni de, ana sayfadaki <b>Ayarlar</b> kartından değiştirirsin. Bu sayfa her tarayıcıda bir kez şifreni sorar. Dosyayla çalışmayı seversen <code>.env</code> dosyasını düzenleyip aynı komutu yeniden çalıştırmak da olur; yalnız şifreyi oradan değiştirirsen qBittorrent ve Emby'de de kendin değiştirmen gerekir.</p>
-</section>
-
-<section id="adresler">
-  <h2>Adresler</h2>
-  <p class="lead">Ezberlemen gereken tek adres ana sayfa. Diğer hepsine oradan tıklayarak ulaşırsın. Portları <code>.env</code> içinde değiştirdiysen buradaki numaralar da değişir.</p>
-  <div class="scroll">
-  <table>
-    <thead><tr><th>Uygulama</th><th>Ne için açarsın?</th><th>Kim kullanır?</th><th>Adres</th></tr></thead>
-    <tbody>
-      <tr><th>Homepage</th><td>Panelin: tüm uygulamalar, sistemin durumu, yayın takvimi</td><td>Herkes</td><td><a class="mono" data-port="7575"></a></td></tr>
-      <tr><th>Ayarlar</th><td>Şifre, klasörler, diller, VPN, isteğe bağlı uygulamalar</td><td>Sen</td><td><a class="mono" data-port="7577"></a></td></tr>
-      <tr><th>Emby</th><td>İzlemek ve dinlemek</td><td>Herkes</td><td><a class="mono" data-port="8096"></a></td></tr>
-      <tr><th>Seerr</th><td>Yeni film veya dizi istemek</td><td>Herkes</td><td><a class="mono" data-port="5055"></a></td></tr>
-      <tr><th>Sonarr</th><td>Dizileri yönetmek</td><td>Sen</td><td><a class="mono" data-port="8989"></a></td></tr>
-      <tr><th>Radarr</th><td>Filmleri yönetmek</td><td>Sen</td><td><a class="mono" data-port="7878"></a></td></tr>
-      <tr><th>Lidarr</th><td>Müzik eklemek (Seerr müzik istemeyi desteklemiyor)</td><td>Sen</td><td><a class="mono" data-port="8686"></a></td></tr>
-      <tr><th>Bazarr</th><td>Altyazıları kontrol etmek</td><td>Sen</td><td><a class="mono" data-port="6767"></a></td></tr>
-      <tr><th>Prowlarr</th><td>Arama sitelerini eklemek, çıkarmak</td><td>Sen</td><td><a class="mono" data-port="9696"></a></td></tr>
-      <tr><th>qBittorrent</th><td>Süren indirmeleri görmek</td><td>Sen</td><td><a class="mono" data-port="8080"></a></td></tr>
-      <tr><th>Immich</th><td>Fotoğraf yedeği (<a href="#ek">isteğe bağlı</a>)</td><td>Herkes</td><td><a class="mono" data-port="2283"></a></td></tr>
-      <tr><th>Vaultwarden</th><td>Şifre kasası (<a href="#ek">isteğe bağlı</a>)</td><td>Herkes</td><td>Tailscale adresinden. <span class="mono">8222</span> portu yalnızca sunucunun kendisinde açılır.</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <h3>Ekranı olmayanlar</h3>
-  <p>Bunları açmana gerek yok, kendi işlerini yaparlar: FlareSolverr (Cloudflare korumalı siteler), Recyclarr (kalite profilleri), Watchtower (güvenlik güncellemeleri), <code>backup</code> (gece yedeği), <code>watchdog</code> (arıza takibi), <code>autologin</code> (Emby ve Seerr'i şifre sormadan açar). Yalnızca sonuncusu port kullanır: <code>7576</code>.</p>
-  <h3>Port çakışması</h3>
-  <p>Kurulum, uygulamaları başlatmadan önce tablodaki portlara ve torrent bağlantılarının kullandığı <code>6881</code>'e bakar. Biri doluysa ya da <code>.env</code> içinde iki uygulamaya aynı numara yazılmışsa durur ve hangisi olduğunu söyler. O satırdaki numarayı değiştirip komutu yeniden çalıştırman yeterli.</p>
-</section>
-
-<section id="evag">
-  <h2>Ev ağından açmak</h2>
-  <p class="lead">Cihaz, sunucuyla aynı modeme bağlıysa adresi yazman yeterli.</p>
-  <ol class="steps">
-    <li><b>Telefondan dene</b>
-      <p>Telefon ev Wi-Fi'ına bağlıyken tarayıcıda <a class="mono" data-port="7575"></a> adresini aç. Açılırsa ev ağı tarafı tamam. Tarayıcının menüsünden "Ana ekrana ekle" dersen uygulama gibi durur.</p></li>
-    <li><b>TV ve telefona Emby'yi kur</b>
-      <p>Uygulama mağazasından Emby'yi indir. Sunucu sorduğunda adres olarak <code data-host></code>, port olarak <code>8096</code> yaz. Sonra kullanıcı adın ve şifrenle gir.</p></li>
-    <li><b>Evdekilere hesap aç</b>
-      <p>Emby'de Ayarlar &gt; Kullanıcılar bölümünden kişi başına bir hesap oluştur. Aynı hesapla Seerr'e de girip istekte bulunabilirler. Yönetici şifreni paylaşmana gerek yok. Ana sayfadaki Emby ve Seerr kartları, giriş yapılmamış bir tarayıcıyı yönetici hesabıyla açar; kendi hesabını kullanacak kişi önce tablodaki adreslerden kendi bilgileriyle girsin, kartlar o oturuma dokunmaz.</p></li>
-    <li><b>Sunucunun adresini sabitle</b>
-      <p>Modem zamanla sunucuya başka bir IP verebilir, o zaman kayıtlı adresler çalışmaz. Modemin arayüzünde (genellikle <code>192.168.1.1</code>) "DHCP rezervasyonu" veya "statik DHCP" bölümünü bul ve sunucuyu şimdiki adresine sabitle. Adres yine de değişirse kurulum komutunu bir kez çalıştır, ana sayfadaki bağlantılar düzelir.</p></li>
-  </ol>
-
-  <h3>Telefondan açılmıyorsa</h3>
-  <ul>
-    <li>Telefon mobil veride veya <b>misafir Wi-Fi</b>'da olmasın. Misafir ağları evdeki cihazları göstermez.</li>
-    <li>Adres <code>http://</code> ile başlamalı. Bazı tarayıcılar kendiliğinden <code>https</code> ekler.</li>
-    <li>Sunucunun kendisinde <a class="mono" href="http://localhost:7575">http://localhost:7575</a> açılıyor mu? Açılıyorsa sorun güvenlik duvarında ya da modemdedir.</li>
-    <li>Windows'ta ağ türünü "Ortak"tan "Özel"e değiştirdiysen Docker'ın eski izni geçersiz kalabilir. Kurulum komutunu yeniden çalıştır, eksik izni ekler.</li>
-    <li>Modemde "AP isolation" veya "istemci yalıtımı" açıksa kapat.</li>
-  </ul>
-  <p class="note">Homepage'de şifre yoktur: ev ağındaki herkes uygulama listesini ve takvimi görebilir. Uygulamalar da ev ağında şifre sormaz, yani Wi-Fi'ına bağlanan herkes ayarları değiştirebilir. Şifre sorsunlar istersen Ayarlar sayfasında "Uygulamalar şifre sormadan açılsın" seçeneğini kapat. O sayfanın kendisi her zaman şifre sorar.</p>
-</section>
-
-<section id="disari">
-  <h2>Dışarıdan bağlanmak</h2>
-  <p class="lead">Tailscale, telefonunla sunucu arasında sana özel bir tünel kurar. Evdeyken kullandığın adresler dışarıda da aynen çalışır. Kişisel kullanım için ücretsizdir.</p>
-  <ol class="steps">
-    <li><b>Hesap aç ve anahtar al</b>
-      <p><a href="https://login.tailscale.com/admin/settings/keys">Tailscale &gt; Settings &gt; Keys</a> sayfasında "Generate auth key" de ve <code>tskey-</code> ile başlayan anahtarı kopyala.</p></li>
-    <li><b>Anahtarı Ayarlar sayfasına yapıştır</b>
-      <p>"Tailscale anahtarı" kutusuna yapıştır, kaydet.</p></li>
-    <li><b>Yönlendirmeyi onayla</b>
-      <p><a href="https://login.tailscale.com/admin/machines">Machines</a> sayfasında <code>homelab</code> cihazını aç. "Subnets" bölümünde Review de, sunucunun adresini işaretle ve kaydet. Bu onay olmadan ev adresleri dışarıda açılmaz. Aynı cihazın menüsünden "Disable key expiry" seç, yoksa bağlantı birkaç ay sonra kopar.</p></li>
-    <li><b>Telefona Tailscale'i kur</b>
-      <p>Aynı hesapla giriş yapıp aç. Wi-Fi'ı kapat ve <a class="mono" data-port="7575"></a> adresini dene.</p></li>
-  </ol>
-  <p class="note">Modemden port yönlendirme yapma. Bu uygulamalar internete doğrudan açılmak için tasarlanmadı.</p>
-</section>
-
-<section id="vpn">
-  <h2>İndirmeler için VPN</h2>
-  <p class="lead">İsteğe bağlı. Yalnızca qBittorrent'in trafiği VPN'den geçer, Emby ve diğerleri normal hızında kalır. VPN koparsa indirme de durur, trafik açıktan akmaz.</p>
-  <p>WireGuard destekleyen bir VPN aboneliği gerekir. Sağlayıcının panelinden WireGuard anahtarını al. Ayarlar sayfasında VPN sağlayıcısını (ör. <code>protonvpn</code>), anahtarı ve ülkeyi (ör. <code>Netherlands</code>) doldurup kaydet.</p>
-  <p>Sağlayıcının yazılışı ve WireGuard adresi isteyip istemediği <a href="https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers">Gluetun belgelerinde</a> yazıyor. Kaydettikten sonra çıkış adresini kontrol et. Evdekinden farklı bir IP görmelisin:</p>
-  <pre><code>docker exec gluetun wget -qO- https://ipinfo.io/ip</code></pre>
-</section>
-
-<section id="ek">
-  <h2>Fotoğraf ve şifre kasası</h2>
-  <p class="lead">İkisi de kapalı gelir. Ayarlar sayfasındaki "İsteğe bağlı uygulamalar" bölümünden açarsın.</p>
-  <div class="two">
-    <div>
-      <h3>Immich: Google Fotoğraflar yerine</h3>
-      <pre><code>ENABLE_IMMICH=true</code></pre>
-      <ul>
-        <li>Telefona Immich uygulamasını kur, sunucu adresi olarak <span class="mono" data-text-port="2283"></span> yaz.</li>
-        <li>Giriş: <code>admin@homelab.local</code> ve ortak şifren. Bu adres yalnızca kullanıcı adı yerine geçer.</li>
-        <li>Yaklaşık 5 GB ek indirme yapar.</li>
-        <li><b>Fotoğraflar gece yedeğine girmez.</b> <code>data/photos</code> klasörünü ayrıca harici bir diske kopyala.</li>
-      </ul>
+  <div class="sticky-ipbar">
+    <div class="wrap wrap-narrow">
+      <label for="ip">Sunucunun adresi</label>
+      <input id="ip" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="ör. 192.168.1.20">
+      <span>Buraya yazınca sayfadaki bütün bağlantılar güncellenir. Kurulumun sonunda ekrana yazılıyor.</span>
     </div>
-    <div>
-      <h3>Vaultwarden: şifre kasası</h3>
-      <pre><code>ENABLE_VAULTWARDEN=true
+  </div>
+
+  <main id="main-content" class="wrap wrap-narrow">
+    <section class="band" id="nerede">
+      <h2>Ne nerede çalışıyor?</h2>
+      <p class="section-lead">Bütün uygulamalar tek bir bilgisayarda, yani sunucuda çalışır. Telefona ve TV'ye yalnızca izleme uygulaması kurarsın. Yönetim ekranları tarayıcıdan açılır.</p>
+
+      <figure>
+        <div class="table-scroll">
+          <img src="homelab.svg" width="1000" height="1008" alt="Homelab şeması: evdeki cihazlar modem üzerinden, dışarıdaki telefon Tailscale tüneliyle sunucuya bağlanır. Sunucudaki uygulamalar, portları, klasörler ve internete çıkan bağlantılar.">
+        </div>
+        <figcaption>
+          <span>Turuncu numaralar bir isteğin yolunu gösterir.</span>
+          <span><a href="index.html#map">Etkileşimli animasyonlu haritayı aç →</a> · <a href="homelab.svg">SVG'yi tek başına aç</a></span>
+        </figcaption>
+      </figure>
+
+      <h3>Bir istek nasıl filme dönüşüyor?</h3>
+      <ol>
+        <li>Seerr'de filmi istersin. İstek Radarr'a gider (dizide Sonarr'a). Senin işin burada biter.</li>
+        <li>Radarr, Prowlarr üzerinden arama sitelerine bakar (Cloudflare varsa FlareSolverr çözer) ve uygun sürümü seçer.</li>
+        <li>Seçtiğini qBittorrent'e gönderir (VPN açıksa trafik Gluetun tünelinden akar).</li>
+        <li>qBittorrent dosyayı <code>data/torrents</code> içine indirir.</li>
+        <li>Radarr dosyayı düzgün bir adla <code>data/media</code> içine hardlink'ler. Dosya diskte ikinci kez yer kaplamaz.</li>
+        <li>Bazarr altyazısını ekler.</li>
+        <li>Film Emby'de belirir.</li>
+      </ol>
+      <p>Sunucu açık olduğu sürece bunların hepsi çalışır. Kapanırsa film izlenmez, indirme de yapılmaz.</p>
+    </section>
+
+    <section class="band" id="kurulum">
+      <h2>Kurulum</h2>
+      <p class="section-lead">Tek komut. Şifreyi üretir, uygulamaları indirir, birbirine bağlar ve sonunda her bağlantıyı test eder.</p>
+      <ol class="steps">
+        <li><b>Docker'ı kur</b>
+          <p>Windows'ta <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a>, Linux'ta <a href="https://docs.docker.com/engine/install/">Docker Engine</a>. Windows'ta kurduktan sonra bir kez aç.</p></li>
+        <li><b>Proje klasöründe kurulumu çalıştır</b>
+          <p>Windows (PowerShell):</p>
+          <div class="code-box" style="margin:8px 0 12px">
+            <button type="button" class="copy-btn" data-copy="r-win">Kopyala</button>
+            <pre><code id="r-win">powershell -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
+          </div>
+          <p>Linux veya macOS:</p>
+          <div class="code-box" style="margin:8px 0 12px">
+            <button type="button" class="copy-btn" data-copy="r-unix">Kopyala</button>
+            <pre><code id="r-unix">./install.sh</code></pre>
+          </div>
+          <p>İlk seferde yaklaşık 7 GB indirir. Windows güvenlik duvarı için onay isteyebilir; evdeki diğer cihazların bağlanabilmesi için "Evet" de.</p></li>
+        <li><b>Adresi ve şifreyi al</b>
+          <p>Ekranın sonunda ana sayfanın adresi yazar. Kullanıcı adın <code>admin</code>. Şifren, proje klasöründeki <code>.env</code> dosyasında <code>STACK_PASSWORD</code> satırında. Ana sayfadan açtığın uygulamalar bunu sormaz; TV ve telefondaki Emby uygulaması sorar.</p></li>
+        <li><b>Adresi bu sayfanın üstündeki kutuya yaz</b>
+          <p>Yalnızca IP kısmını yaz, ör. <code>192.168.1.20</code>.</p></li>
+      </ol>
+      <div class="callout">
+        <p>Bir ayarı, şifreni de, ana sayfadaki <b>Ayarlar</b> kartından değiştirirsin. Bu sayfa her tarayıcıda bir kez şifreni sorar. Dosyayla çalışmayı seversen <code>.env</code> dosyasını düzenleyip aynı komutu yeniden çalıştırmak da olur; yalnız şifreyi oradan değiştirirsen qBittorrent ve Emby'de de kendin değiştirmen gerekir.</p>
+      </div>
+    </section>
+
+    <section class="band" id="adresler">
+      <h2>Adresler</h2>
+      <p class="section-lead">Ezberlemen gereken tek adres ana sayfa. Diğer hepsine oradan tıklayarak ulaşırsın. Portları <code>.env</code> içinde değiştirdiysen buradaki numaralar da değişir.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Uygulama</th><th>Ne için açarsın?</th><th>Kim kullanır?</th><th>Adres</th></tr></thead>
+          <tbody>
+            <tr><th>Homepage</th><td>Panelin: tüm uygulamalar, sistemin durumu, yayın takvimi</td><td>Herkes</td><td><a class="mono" data-port="7575"></a></td></tr>
+            <tr><th>Ayarlar</th><td>Şifre, klasörler, diller, VPN, isteğe bağlı uygulamalar</td><td>Sen</td><td><a class="mono" data-port="7577"></a></td></tr>
+            <tr><th>Emby</th><td>İzlemek ve dinlemek</td><td>Herkes</td><td><a class="mono" data-port="8096"></a></td></tr>
+            <tr><th>Seerr</th><td>Yeni film veya dizi istemek</td><td>Herkes</td><td><a class="mono" data-port="5055"></a></td></tr>
+            <tr><th>Sonarr</th><td>Dizileri yönetmek</td><td>Sen</td><td><a class="mono" data-port="8989"></a></td></tr>
+            <tr><th>Radarr</th><td>Filmleri yönetmek</td><td>Sen</td><td><a class="mono" data-port="7878"></a></td></tr>
+            <tr><th>Lidarr</th><td>Müzik eklemek (Seerr müzik istemeyi desteklemiyor)</td><td>Sen</td><td><a class="mono" data-port="8686"></a></td></tr>
+            <tr><th>Bazarr</th><td>Altyazıları kontrol etmek</td><td>Sen</td><td><a class="mono" data-port="6767"></a></td></tr>
+            <tr><th>Prowlarr</th><td>Arama sitelerini eklemek, çıkarmak</td><td>Sen</td><td><a class="mono" data-port="9696"></a></td></tr>
+            <tr><th>qBittorrent</th><td>Süren indirmeleri görmek</td><td>Sen</td><td><a class="mono" data-port="8080"></a></td></tr>
+            <tr><th>Immich</th><td>Fotoğraf yedeği (<a href="#ek">isteğe bağlı</a>)</td><td>Herkes</td><td><a class="mono" data-port="2283"></a></td></tr>
+            <tr><th>Vaultwarden</th><td>Şifre kasası (<a href="#ek">isteğe bağlı</a>)</td><td>Herkes</td><td>Tailscale adresinden. <span class="mono">8222</span> portu yalnızca sunucunun kendisinde açılır.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Ekranı olmayanlar</h3>
+      <p>Bunları açmana gerek yok, kendi işlerini yaparlar: FlareSolverr (Cloudflare korumalı siteler), Recyclarr (kalite profilleri), Watchtower (güvenlik güncellemeleri), <code>backup</code> (gece yedeği), <code>watchdog</code> (arıza takibi), <code>autologin</code> (Emby ve Seerr'i şifre sormadan açar). Yalnızca sonuncusu port kullanır: <code>7576</code>.</p>
+      <h3>Port çakışması</h3>
+      <p>Kurulum, uygulamaları başlatmadan önce tablodaki portlara ve torrent bağlantılarının kullandığı <code>6881</code>'e bakar. Biri doluysa ya da <code>.env</code> içinde iki uygulamaya aynı numara yazılmışsa durur ve hangisi olduğunu söyler. O satırdaki numarayı değiştirip komutu yeniden çalıştırman yeterli.</p>
+    </section>
+
+    <section class="band" id="evag">
+      <h2>Ev ağından açmak</h2>
+      <p class="section-lead">Cihaz, sunucuyla aynı modeme bağlıysa adresi yazman yeterli.</p>
+      <ol class="steps">
+        <li><b>Telefondan dene</b>
+          <p>Telefon ev Wi-Fi'ına bağlıyken tarayıcıda <a class="mono" data-port="7575"></a> adresini aç. Açılırsa ev ağı tarafı tamam. Tarayıcının menüsünden "Ana ekrana ekle" dersen uygulama gibi durur.</p></li>
+        <li><b>TV ve telefona Emby'yi kur</b>
+          <p>Uygulama mağazasından Emby'yi indir. Sunucu sorduğunda adres olarak <code data-host></code>, port olarak <code>8096</code> yaz. Sonra kullanıcı adın ve şifrenle gir.</p></li>
+        <li><b>Evdekilere hesap aç</b>
+          <p>Emby'de Ayarlar &gt; Kullanıcılar bölümünden kişi başına bir hesap oluştur. Aynı hesapla Seerr'e de girip istekte bulunabilirler. Yönetici şifreni paylaşmana gerek yok. Ana sayfadaki Emby ve Seerr kartları, giriş yapılmamış bir tarayıcıyı yönetici hesabıyla açar; kendi hesabını kullanacak kişi önce tablodaki adreslerden kendi bilgileriyle girsin, kartlar o oturuma dokunmaz.</p></li>
+        <li><b>Sunucunun adresini sabitle</b>
+          <p>Modem zamanla sunucuya başka bir IP verebilir, o zaman kayıtlı adresler çalışmaz. Modemin arayüzünde (genellikle <code>192.168.1.1</code>) "DHCP rezervasyonu" veya "statik DHCP" bölümünü bul ve sunucuyu şimdiki adresine sabitle. Adres yine de değişirse kurulum komutunu bir kez çalıştır, ana sayfadaki bağlantılar düzelir.</p></li>
+      </ol>
+
+      <h3>Telefondan açılmıyorsa</h3>
+      <ul>
+        <li>Telefon mobil veride veya <b>misafir Wi-Fi</b>'da olmasın. Misafir ağları evdeki cihazları göstermez.</li>
+        <li>Adres <code>http://</code> ile başlamalı. Bazı tarayıcılar kendiliğinden <code>https</code> ekler.</li>
+        <li>Sunucunun kendisinde <a class="mono" href="http://localhost:7575">http://localhost:7575</a> açılıyor mu? Açılıyorsa sorun güvenlik duvarında ya da modemdedir.</li>
+        <li>Windows'ta ağ türünü "Ortak"tan "Özel"e değiştirdiysen Docker'ın eski izni geçersiz kalabilir. Kurulum komutunu yeniden çalıştır, eksik izni ekler.</li>
+        <li>Modemde "AP isolation" veya "istemci yalıtımı" açıksa kapat.</li>
+      </ul>
+      <div class="callout">
+        <p>Homepage'de şifre yoktur: ev ağındaki herkes uygulama listesini ve takvimi görebilir. Uygulamalar da ev ağında şifre sormaz, yani Wi-Fi'ına bağlanan herkes ayarları değiştirebilir. Şifre sorsunlar istersen Ayarlar sayfasında "Uygulamalar şifre sormadan açılsın" seçeneğini kapat. O sayfanın kendisi her zaman şifre sorar.</p>
+      </div>
+    </section>
+
+    <section class="band" id="disari">
+      <h2>Dışarıdan bağlanmak</h2>
+      <p class="section-lead">Tailscale, telefonunla sunucu arasında sana özel bir tünel kurar. Evdeyken kullandığın adresler dışarıda da aynen çalışır. Kişisel kullanım için ücretsizdir.</p>
+      <ol class="steps">
+        <li><b>Hesap aç ve anahtar al</b>
+          <p><a href="https://login.tailscale.com/admin/settings/keys">Tailscale &gt; Settings &gt; Keys</a> sayfasında "Generate auth key" de ve <code>tskey-</code> ile başlayan anahtarı kopyala.</p></li>
+        <li><b>Anahtarı Ayarlar sayfasına yapıştır</b>
+          <p>"Tailscale anahtarı" kutusuna yapıştır, kaydet.</p></li>
+        <li><b>Yönlendirmeyi onayla</b>
+          <p><a href="https://login.tailscale.com/admin/machines">Machines</a> sayfasında <code>homelab</code> cihazını aç. "Subnets" bölümünde Review de, sunucunun adresini işaretle ve kaydet. Bu onay olmadan ev adresleri dışarıda açılmaz. Aynı cihazın menüsünden "Disable key expiry" seç, yoksa bağlantı birkaç ay sonra kopar.</p></li>
+        <li><b>Telefona Tailscale'i kur</b>
+          <p>Aynı hesapla giriş yapıp aç. Wi-Fi'ı kapat ve <a class="mono" data-port="7575"></a> adresini dene.</p></li>
+      </ol>
+      <div class="callout">
+        <p>Modemden port yönlendirme yapma. Bu uygulamalar internete doğrudan açılmak için tasarlanmadı.</p>
+      </div>
+    </section>
+
+    <section class="band" id="vpn">
+      <h2>İndirmeler için VPN</h2>
+      <p class="section-lead">İsteğe bağlı. Yalnızca qBittorrent'in trafiği VPN'den geçer, Emby ve diğerleri normal hızında kalır. VPN koparsa indirme de durur, trafik açıktan akmaz.</p>
+      <p>WireGuard destekleyen bir VPN aboneliği gerekir. Sağlayıcının panelinden WireGuard anahtarını al. Ayarlar sayfasında VPN sağlayıcısını (ör. <code>protonvpn</code>), anahtarı ve ülkeyi (ör. <code>Netherlands</code>) doldurup kaydet.</p>
+      <p>Sağlayıcının yazılışı ve WireGuard adresi isteyip istemediği <a href="https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers">Gluetun belgelerinde</a> yazıyor. Kaydettikten sonra çıkış adresini kontrol et. Evdekinden farklı bir IP görmelisin:</p>
+      <div class="code-box">
+        <button type="button" class="copy-btn" data-copy="r-vpn">Kopyala</button>
+        <pre><code id="r-vpn">docker exec gluetun wget -qO- https://ipinfo.io/ip</code></pre>
+      </div>
+    </section>
+
+    <section class="band" id="ek">
+      <h2>Fotoğraf ve şifre kasası</h2>
+      <p class="section-lead">İkisi de kapalı gelir. Ayarlar sayfasındaki "İsteğe bağlı uygulamalar" bölümünden açarsın.</p>
+      <div class="two-col">
+        <div class="panel-card">
+          <h3>Immich: Google Fotoğraflar yerine</h3>
+          <pre style="margin-bottom:14px"><code>ENABLE_IMMICH=true</code></pre>
+          <ul>
+            <li>Telefona Immich uygulamasını kur, sunucu adresi olarak <span class="mono" data-text-port="2283"></span> yaz.</li>
+            <li>Giriş: <code>admin@homelab.local</code> ve ortak şifren. Bu adres yalnızca kullanıcı adı yerine geçer.</li>
+            <li>Yaklaşık 5 GB ek indirme yapar.</li>
+            <li><b>Fotoğraflar gece yedeğine girmez.</b> <code>data/photos</code> klasörünü ayrıca harici bir diske kopyala.</li>
+          </ul>
+        </div>
+        <div class="panel-card">
+          <h3>Vaultwarden: şifre kasası</h3>
+          <pre style="margin-bottom:14px"><code>ENABLE_VAULTWARDEN=true
 VAULTWARDEN_URL=https://homelab.AĞ-ADIN.ts.net</code></pre>
+          <ul>
+            <li>HTTPS istediği için önce <a href="#disari">Tailscale</a>'i kur, sonra <a href="https://login.tailscale.com/admin/dns">Tailscale &gt; DNS</a> sayfasında "Enable HTTPS" de. Ağ adın da o sayfada yazar.</li>
+            <li>Telefonda Bitwarden uygulamasını kullan, sunucu olarak bu adresi gir.</li>
+            <li>Hesabını açtıktan sonra <code>VAULTWARDEN_SIGNUPS=false</code> yap ve kurulumu yeniden çalıştır. Böylece başka kimse hesap açamaz.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="bakim">
+      <h2>Bakım ve yedek</h2>
+      <p class="section-lead">Günlük bakım kendiliğinden yapılır. Bir sorun olursa telefonuna bildirim gelir.</p>
+      <h3>Sistemi panelden izlemek</h3>
+      <p><a class="mono" data-port="7575"></a> adresindeki panelde her uygulamanın kartı, yanıt verip vermediğini ve güncel sayılarını gösterir. Üstte işlemci, bellek ve disk durur. "Sistem" bölümünde şunlar var:</p>
       <ul>
-        <li>HTTPS istediği için önce <a href="#disari">Tailscale</a>'i kur, sonra <a href="https://login.tailscale.com/admin/dns">Tailscale &gt; DNS</a> sayfasında "Enable HTTPS" de. Ağ adın da o sayfada yazar.</li>
-        <li>Telefonda Bitwarden uygulamasını kullan, sunucu olarak bu adresi gir.</li>
-        <li>Hesabını açtıktan sonra <code>VAULTWARDEN_SIGNUPS=false</code> yap ve kurulumu yeniden çalıştır. Böylece başka kimse hesap açamaz.</li>
+        <li><b>Genel durum:</b> çalışan uygulama sayısı, sorunlu olanların adı, en son yeniden başlatılan uygulama, son yedeğin yaşı ve boş disk alanı.</li>
+        <li><b>Arka plandakiler:</b> kendi sayfası olmayan servisler ve durumları.</li>
       </ul>
+
+      <h3>Kendiliğinden yapılanlar</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Ne zaman?</th><th>Ne oluyor?</th></tr></thead>
+          <tbody>
+            <tr><th>Dakikada bir</th><td>Yanıt vermeyen uygulama yeniden başlatılır. Diskte %10'dan az yer kalırsa uyarı gelir.</td></tr>
+            <tr><th>04:00</th><td>Bütün ayarlar <code>backups</code> klasörüne yedeklenir, son 14 gün saklanır. Uygulamalar kısa süre durur.</td></tr>
+            <tr><th>04:30</th><td>Kurulu sürümlerin güvenlik güncellemeleri alınır.</td></tr>
+            <tr><th>05:00</th><td>Sonarr ve Radarr'ın kalite profilleri güncellenir.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Telefona bildirim</h3>
+      <p><a href="https://ntfy.sh/">ntfy</a> uygulamasını kur ve Ayarlar sayfasındaki "Bildirim konusu" adına abone ol. Bu adı kimseyle paylaşma, bilen herkes bildirimleri okuyabilir. İstemiyorsan oraya <code>off</code> yaz.</p>
+
+      <h3>Elle çalıştırabileceğin komutlar</h3>
+      <p>Linux'ta <code>.\install.ps1</code> yerine <code>./install.sh</code> yaz.</p>
+      <div class="table-scroll">
+        <table>
+          <tbody>
+            <tr><th><code>.\install.ps1 check</code></th><td>Bütün bağlantıları test eder. Bir şey ters gittiğinde ilk bunu çalıştır.</td></tr>
+            <tr><th><code>.\install.ps1 update</code></th><td>Yedek alır, uygulamaların yeni sürümlerine geçer, sonra test eder.</td></tr>
+            <tr><th><code>.\install.ps1 backup</code></th><td>Hemen yedek alır.</td></tr>
+            <tr><th><code>.\install.ps1 restore DOSYA</code></th><td>Seçtiğin yedeğe döner. Şimdiki ayarlar silinmez, <code>config</code> içinde kenara taşınır.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <p><b>Yedek aynı diskte durursa disk bozulunca o da gider.</b> Ayarlar sayfasındaki "Yedek klasörü" yolunu harici bir diske çevir. Film ve diziler yedeklenmez, gerekirse yeniden indirilir. Yedek dosyasında şifrelerin de bulunur, herkese açık bir yere koyma.</p>
+      </div>
+    </section>
+
+    <section class="band" id="makine">
+      <h2>Hangi bilgisayara kurmalı?</h2>
+      <p class="section-lead">Denemek için kendi bilgisayarın yeterli. Kalıcı kullanım için az elektrik harcayan, hep açık duran bir mini PC daha rahat.</p>
+      <div class="two-col">
+        <div class="panel-card">
+          <h3>Kullandığın Windows bilgisayar</h3>
+          <ul>
+            <li>Bugün başlarsın, ek masraf yok.</li>
+            <li>Bilgisayar kapalıysa evde kimse izleyemez.</li>
+            <li>Yeniden başlayınca Docker ancak sen Windows oturumunu açınca çalışır.</li>
+            <li>Uyku modunu kapalı tut.</li>
+          </ul>
+        </div>
+        <div class="panel-card">
+          <h3>Linux kurulu mini PC</h3>
+          <ul>
+            <li>Elektrik gidip gelse bile oturum açmadan kendisi toparlanır.</li>
+            <li>Dosya işlemleri daha hızlıdır.</li>
+            <li>Ağ kablosuyla modeme bağla, yüksek kaliteli filmler takılmaz.</li>
+            <li>Büyük bir disk ekle ve <code>DATA_ROOT</code> yolunu ona çevir.</li>
+          </ul>
+        </div>
+      </div>
+      <h3>Sonradan taşımak</h3>
+      <ol>
+        <li>Eski bilgisayarda <code>.\install.ps1 backup</code> çalıştır, sonra uygulamaları <code>docker compose down</code> ile kapat.</li>
+        <li>Yeni bilgisayara projeyi indir. Eski <code>.env</code> dosyasını, <code>data</code> klasörünü ve son yedeği (<code>backups</code> içine) kopyala.</li>
+        <li>Yenisinde önce <code>./install.sh</code>, sonra <code>./install.sh restore YEDEK-DOSYASI</code> çalıştır.</li>
+        <li>Adres değiştiği için modemdeki sabitlemeyi yeni bilgisayara yap. Tailscale kullanıyorsan yeni adresi orada da onayla.</li>
+      </ol>
+      <p>Immich kullanıyorsan veritabanı bu yedeğin içinde değildir. Onu <a href="https://docs.immich.app/administration/backup-and-restore">Immich'in kendi yöntemiyle</a> taşı.</p>
+    </section>
+
+    <section class="band" id="sorun" aria-labelledby="sorun-heading">
+      <h2 id="sorun-heading">Sorun giderme</h2>
+      <div class="accordion">
+        <details>
+          <summary>Film istedim ama inmiyor</summary>
+          <div class="details-body"><p>Prowlarr'ı aç ve arama sitelerinin çalıştığına bak. Bazıları zaman zaman kapanır veya engellenir. Radarr'da filmin sayfasındaki "Interactive Search" düğmesi, bulunan sürümleri ve neden reddedildiklerini gösterir. Vizyondaki bir filmin iyi kalitede sürümü çıkmamış olabilir, çıkınca kendiliğinden iner.</p></div>
+        </details>
+        <details>
+          <summary>Kurulum "Bu portlar dolu" diyor</summary>
+          <div class="details-body"><p>Başka bir program aynı numarayı kullanıyor. <code>.env</code> dosyasında o satırdaki portu değiştir (ör. <code>8080</code> yerine <code>8081</code>) ve kurulumu yeniden çalıştır.</p></div>
+        </details>
+        <details>
+          <summary>Kurulumda "!!" ile başlayan satırlar çıktı</summary>
+          <div class="details-body"><p>O uygulama henüz hazır olmayabilir. Kurulum komutunu yeniden çalıştır. Sorun sürerse ayrıntı için: <code>docker logs arr-setup</code></p></div>
+        </details>
+        <details>
+          <summary>Kontrol, eklenemeyen indexer olduğunu söylüyor</summary>
+          <div class="details-body"><p>O site kapalı, engelli veya yavaş demektir. Diğerleri çalıştığı sürece sorun değil. Yeni bir siteyi Ayarlar sayfasındaki "Arama siteleri" kutusundan ekleyebilir, istemediğini Prowlarr'dan silebilirsin.</p></div>
+        </details>
+        <details>
+          <summary>Bilgisayarı yeniden başlattım, hiçbir şey açılmıyor</summary>
+          <div class="details-body"><p>Windows'ta oturumu aç ve Docker Desktop'ın başlamasını bekle, birkaç dakika sürebilir. Başlamıyorsa Görev Yöneticisi &gt; Başlangıç uygulamaları bölümünde "Homelab (Docker Desktop)" etkin mi, kontrol et.</p></div>
+        </details>
+        <details>
+          <summary>Video takılıyor</summary>
+          <div class="details-body"><p>TV'yi veya sunucuyu ağ kablosuyla bağlamayı dene. Emby, cihazın desteklemediği bir biçimi dönüştürmek zorunda kalırsa işlemci yorulur. Ekran kartıyla dönüştürme Emby Premiere aboneliği ister.</p></div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap wrap-narrow footer-inner">
+      <span>Yalnızca indirme hakkına sahip olduğun içerikleri indir.</span>
+      <div class="footer-links">
+        <a href="index.html">Proje sayfası</a>
+        <a href="index.html#map">Canlı Harita</a>
+        <a href="https://github.com/MihrimatriX/arr-stack" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
     </div>
-  </div>
-</section>
+  </footer>
 
-<section id="bakim">
-  <h2>Bakım ve yedek</h2>
-  <p class="lead">Günlük bakım kendiliğinden yapılır. Bir sorun olursa telefonuna bildirim gelir.</p>
-  <h3>Sistemi panelden izlemek</h3>
-  <p><a class="mono" data-port="7575"></a> adresindeki panelde her uygulamanın kartı, yanıt verip vermediğini ve güncel sayılarını gösterir. Üstte işlemci, bellek ve disk durur. "Sistem" bölümünde şunlar var:</p>
-  <ul>
-    <li><b>Genel durum:</b> çalışan uygulama sayısı, sorunlu olanların adı, en son yeniden başlatılan uygulama, son yedeğin yaşı ve boş disk alanı.</li>
-    <li><b>Arka plandakiler:</b> kendi sayfası olmayan servisler ve durumları.</li>
-  </ul>
-  <p>Panel o anı gösterir, geçmişin grafiğini tutmaz.</p>
+  <script>
+    // Theme toggle (matches index.html)
+    const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+    const systemScheme = () => window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.getElementById("theme-toggle")?.addEventListener("click", () => {
+      let stored = null;
+      try { stored = localStorage.getItem("color-scheme"); } catch {}
+      const current = stored === "light" || stored === "dark" ? stored : systemScheme();
+      const target = current === "dark" ? "light" : "dark";
+      const next = target === systemScheme() ? null : target;
+      try {
+        if (next) localStorage.setItem("color-scheme", next);
+        else localStorage.removeItem("color-scheme");
+      } catch {}
+      schemeMeta.content = next || "light dark";
+    });
+    window.addEventListener("storage", (e) => {
+      if (e.key === "color-scheme") {
+        let s = null;
+        try { s = localStorage.getItem("color-scheme"); } catch {}
+        schemeMeta.content = s === "light" || s === "dark" ? s : "light dark";
+      }
+    });
 
-  <h3>Kendiliğinden yapılanlar</h3>
-  <div class="scroll">
-  <table>
-    <thead><tr><th>Ne zaman?</th><th>Ne oluyor?</th></tr></thead>
-    <tbody>
-      <tr><th>Dakikada bir</th><td>Yanıt vermeyen uygulama yeniden başlatılır. Diskte %10'dan az yer kalırsa uyarı gelir.</td></tr>
-      <tr><th>04:00</th><td>Bütün ayarlar <code>backups</code> klasörüne yedeklenir, son 14 gün saklanır. Uygulamalar kısa süre durur.</td></tr>
-      <tr><th>04:30</th><td>Kurulu sürümlerin güvenlik güncellemeleri alınır.</td></tr>
-      <tr><th>05:00</th><td>Sonarr ve Radarr'ın kalite profilleri güncellenir.</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <h3>Telefona bildirim</h3>
-  <p><a href="https://ntfy.sh/">ntfy</a> uygulamasını kur ve Ayarlar sayfasındaki "Bildirim konusu" adına abone ol. Bu adı kimseyle paylaşma, bilen herkes bildirimleri okuyabilir. İstemiyorsan oraya <code>off</code> yaz.</p>
-
-  <h3>Elle çalıştırabileceğin komutlar</h3>
-  <p>Linux'ta <code>.\install.ps1</code> yerine <code>./install.sh</code> yaz.</p>
-  <div class="scroll">
-  <table>
-    <tbody>
-      <tr><th><code>.\install.ps1 check</code></th><td>Bütün bağlantıları test eder. Bir şey ters gittiğinde ilk bunu çalıştır.</td></tr>
-      <tr><th><code>.\install.ps1 update</code></th><td>Yedek alır, uygulamaların yeni sürümlerine geçer, sonra test eder.</td></tr>
-      <tr><th><code>.\install.ps1 backup</code></th><td>Hemen yedek alır.</td></tr>
-      <tr><th><code>.\install.ps1 restore DOSYA</code></th><td>Seçtiğin yedeğe döner. Şimdiki ayarlar silinmez, <code>config</code> içinde kenara taşınır.</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="note"><b>Yedek aynı diskte durursa disk bozulunca o da gider.</b> Ayarlar sayfasındaki "Yedek klasörü" yolunu harici bir diske çevir. Film ve diziler yedeklenmez, gerekirse yeniden indirilir. Yedek dosyasında şifrelerin de bulunur, herkese açık bir yere koyma.</p>
-</section>
-
-<section id="makine">
-  <h2>Hangi bilgisayara kurmalı?</h2>
-  <p class="lead">Denemek için kendi bilgisayarın yeterli. Kalıcı kullanım için az elektrik harcayan, hep açık duran bir mini PC daha rahat.</p>
-  <div class="two">
-    <div>
-      <h3>Kullandığın Windows bilgisayar</h3>
-      <ul>
-        <li>Bugün başlarsın, ek masraf yok.</li>
-        <li>Bilgisayar kapalıysa evde kimse izleyemez.</li>
-        <li>Yeniden başlayınca Docker ancak sen Windows oturumunu açınca çalışır.</li>
-        <li>Uyku modunu kapalı tut.</li>
-      </ul>
-    </div>
-    <div>
-      <h3>Linux kurulu mini PC</h3>
-      <ul>
-        <li>Elektrik gidip gelse bile oturum açmadan kendisi toparlanır.</li>
-        <li>Dosya işlemleri daha hızlıdır.</li>
-        <li>Ağ kablosuyla modeme bağla, yüksek kaliteli filmler takılmaz.</li>
-        <li>Büyük bir disk ekle ve <code>DATA_ROOT</code> yolunu ona çevir.</li>
-      </ul>
-    </div>
-  </div>
-  <h3>Sonradan taşımak</h3>
-  <ol>
-    <li>Eski bilgisayarda <code>.\install.ps1 backup</code> çalıştır, sonra uygulamaları <code>docker compose down</code> ile kapat.</li>
-    <li>Yeni bilgisayara projeyi indir. Eski <code>.env</code> dosyasını, <code>data</code> klasörünü ve son yedeği (<code>backups</code> içine) kopyala.</li>
-    <li>Yenisinde önce <code>./install.sh</code>, sonra <code>./install.sh restore YEDEK-DOSYASI</code> çalıştır.</li>
-    <li>Adres değiştiği için modemdeki sabitlemeyi yeni bilgisayara yap. Tailscale kullanıyorsan yeni adresi orada da onayla.</li>
-  </ol>
-  <p>Immich kullanıyorsan veritabanı bu yedeğin içinde değildir. Onu <a href="https://docs.immich.app/administration/backup-and-restore">Immich'in kendi yöntemiyle</a> taşı.</p>
-</section>
-
-<section id="sorun">
-  <h2>Sorun giderme</h2>
-  <details>
-    <summary>Film istedim ama inmiyor</summary>
-    <p>Prowlarr'ı aç ve arama sitelerinin çalıştığına bak. Bazıları zaman zaman kapanır veya engellenir. Radarr'da filmin sayfasındaki "Interactive Search" düğmesi, bulunan sürümleri ve neden reddedildiklerini gösterir. Vizyondaki bir filmin iyi kalitede sürümü çıkmamış olabilir, çıkınca kendiliğinden iner.</p>
-  </details>
-  <details>
-    <summary>Kurulum "Bu portlar dolu" diyor</summary>
-    <p>Başka bir program aynı numarayı kullanıyor. <code>.env</code> dosyasında o satırdaki portu değiştir (ör. <code>8080</code> yerine <code>8081</code>) ve kurulumu yeniden çalıştır.</p>
-  </details>
-  <details>
-    <summary>Kurulumda "!!" ile başlayan satırlar çıktı</summary>
-    <p>O uygulama henüz hazır olmayabilir. Kurulum komutunu yeniden çalıştır. Sorun sürerse ayrıntı için: <code>docker logs arr-setup</code></p>
-  </details>
-  <details>
-    <summary>Kontrol, eklenemeyen indexer olduğunu söylüyor</summary>
-    <p>O site kapalı, engelli veya yavaş demektir. Diğerleri çalıştığı sürece sorun değil. Yeni bir siteyi Ayarlar sayfasındaki "Arama siteleri" kutusundan ekleyebilir, istemediğini Prowlarr'dan silebilirsin.</p>
-  </details>
-  <details>
-    <summary>Bilgisayarı yeniden başlattım, hiçbir şey açılmıyor</summary>
-    <p>Windows'ta oturumu aç ve Docker Desktop'ın başlamasını bekle, birkaç dakika sürebilir. Başlamıyorsa Görev Yöneticisi &gt; Başlangıç uygulamaları bölümünde "Homelab (Docker Desktop)" etkin mi, kontrol et.</p>
-  </details>
-  <details>
-    <summary>Video takılıyor</summary>
-    <p>TV'yi veya sunucuyu ağ kablosuyla bağlamayı dene. Emby, cihazın desteklemediği bir biçimi dönüştürmek zorunda kalırsa işlemci yorulur. Ekran kartıyla dönüştürme Emby Premiere aboneliği ister.</p>
-  </details>
-</section>
-
-</main>
-
-<footer class="wrap">Yalnızca indirme hakkına sahip olduğun içerikleri indir. <a href="index.html">Proje sayfası</a></footer>
-
-<script>
-  const input = document.getElementById("ip");
-  const clean = v => v.trim().replace(/^https?:\/\//i, "").replace(/[:/].*$/, "");
-  function apply() {
-    const typed = clean(input.value);
-    const ok = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(typed);
-    const host = ok ? typed : "SUNUCU-IP";
-    for (const a of document.querySelectorAll("a[data-port]")) {
-      a.textContent = `http://${host}:${a.dataset.port}`;
-      // without an address the links still work on the server itself
-      a.href = `http://${ok ? typed : "localhost"}:${a.dataset.port}`;
+    // LAN IP dynamic link updater
+    const input = document.getElementById("ip");
+    const clean = v => v.trim().replace(/^https?:\/\//i, "").replace(/[:/].*$/, "");
+    function apply() {
+      const typed = clean(input.value);
+      const ok = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(typed);
+      const host = ok ? typed : "SUNUCU-IP";
+      for (const a of document.querySelectorAll("a[data-port]")) {
+        a.textContent = `http://${host}:${a.dataset.port}`;
+        a.href = `http://${ok ? typed : "localhost"}:${a.dataset.port}`;
+      }
+      for (const el of document.querySelectorAll("[data-text-port]")) el.textContent = `http://${host}:${el.dataset.textPort}`;
+      for (const el of document.querySelectorAll("[data-host]")) el.textContent = host;
+      try { localStorage.setItem("homelab-ip", ok ? typed : ""); } catch {}
     }
-    for (const el of document.querySelectorAll("[data-text-port]")) el.textContent = `http://${host}:${el.dataset.textPort}`;
-    for (const el of document.querySelectorAll("[data-host]")) el.textContent = host;
-    try { localStorage.setItem("homelab-ip", ok ? typed : ""); } catch {}
-  }
-  try { input.value = localStorage.getItem("homelab-ip") || ""; } catch {}
-  input.addEventListener("input", apply);
-  input.addEventListener("change", () => { input.value = clean(input.value); });  // a pasted http://...:7575 becomes just the address
-  apply();
-</script>
+    try { input.value = localStorage.getItem("homelab-ip") || ""; } catch {}
+    input.addEventListener("input", apply);
+    input.addEventListener("change", () => { input.value = clean(input.value); apply(); });
+    apply();
+
+    // Copy buttons
+    for (const btn of document.querySelectorAll("[data-copy]")) {
+      btn.addEventListener("click", async () => {
+        const el = document.getElementById(btn.dataset.copy);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent);
+          btn.classList.add("copied");
+          const prev = btn.textContent;
+          btn.textContent = "Kopyalandı ✓";
+          setTimeout(() => { btn.classList.remove("copied"); btn.textContent = prev; }, 1600);
+        } catch {}
+      });
+    }
+  </script>
 </body>
 </html>
